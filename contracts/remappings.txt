@@ -1,0 +1,11 @@
+forge-std/=lib/forge-std/src/
+hardhat/=lib/forge-std/src/
+@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/
+@fhenixprotocol/cofhe-contracts/=lib/cofhe-contracts/contracts/
+@fhenixprotocol/cofhe-mock-contracts/=lib/cofhe-mock-contracts/contracts/
+@layerzerolabs/oapp-evm/=lib/devtools/packages/oapp-evm/
+@layerzerolabs/lz-evm-protocol-v2/=lib/LayerZero-v2/packages/layerzero-v2/evm/protocol/
+@layerzerolabs/lz-evm-messagelib-v2/=lib/LayerZero-v2/packages/layerzero-v2/evm/messagelib/
+@layerzerolabs/test-devtools-evm-foundry/=lib/devtools/packages/test-devtools-evm-foundry/
+solidity-bytes-utils/=lib/solidity-bytes-utils/
+@layerzerolabs/lz-evm-v1-0.7/=lib/lz-stubs/

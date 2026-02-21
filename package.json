@@ -1,0 +1,17 @@
+{
+  "name": "blackrocq",
+  "private": true,
+  "scripts": {
+    "build:contracts": "pnpm --filter contracts build",
+    "test:contracts": "pnpm --filter contracts test",
+    "dev:frontend": "pnpm --filter frontend dev",
+    "build:frontend": "pnpm --filter frontend build",
+    "sync:abi": "pnpm --filter shared sync",
+    "dev": "bash dev.sh",
+    "dev:indexer": "pnpm --filter @blackrocq/indexer dev",
+    "build:indexer": "pnpm --filter @blackrocq/indexer build"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
