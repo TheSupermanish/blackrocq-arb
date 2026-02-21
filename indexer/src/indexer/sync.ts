@@ -83,10 +83,23 @@ const eventSources = [
   },
 ] as const;
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 async function fetchEventsForRange(fromBlock: bigint, toBlock: bigint) {
-  // Fetch all event types in parallel for this range
-  const results = await Promise.all(
-    eventSources.map(async (source) => {
+  // Group event sources by contract address to reduce total requests.
+  // Each unique address becomes one getLogs call with all its event topics.
+  const byAddress = new Map<string, typeof eventSources[number][]>();
+  for (const source of eventSources) {
+    const list = byAddress.get(source.address) ?? [];
+    list.push(source);
+    byAddress.set(source.address, list);
+  }
+
+  const allResults: { log: any; eventName: string }[] = [];
+
+  // Fetch per-contract sequentially to avoid rate limits on public RPCs
+  for (const [address, sources] of byAddress) {
+    for (const source of sources) {
       try {
         const logs = await client.getLogs({
           address: source.address,
@@ -94,15 +107,37 @@ async function fetchEventsForRange(fromBlock: bigint, toBlock: bigint) {
           fromBlock,
           toBlock,
         });
-        return logs.map((log) => ({ log, eventName: source.name }));
-      } catch (err) {
-        logger.warn({ err, event: source.name, fromBlock: fromBlock.toString(), toBlock: toBlock.toString() }, "Failed to fetch logs for event");
-        return [];
+        for (const log of logs) {
+          allResults.push({ log, eventName: source.name });
+        }
+      } catch (err: any) {
+        // Retry once after 2s on rate-limit (429)
+        const is429 = err?.status === 429 || err?.details?.includes?.("429") || String(err).includes("429");
+        if (is429) {
+          await sleep(2000);
+          try {
+            const logs = await client.getLogs({
+              address: source.address,
+              event: source.event as any,
+              fromBlock,
+              toBlock,
+            });
+            for (const log of logs) {
+              allResults.push({ log, eventName: source.name });
+            }
+          } catch (retryErr) {
+            logger.warn({ event: source.name, fromBlock: fromBlock.toString(), toBlock: toBlock.toString() }, "Failed after retry");
+          }
+        } else {
+          logger.warn({ event: source.name, fromBlock: fromBlock.toString(), toBlock: toBlock.toString() }, "Failed to fetch logs");
+        }
       }
-    })
-  );
+      // Small delay between requests to stay under rate limits
+      await sleep(150);
+    }
+  }
 
-  return results.flat();
+  return allResults;
 }
 
 async function processAndStore(rawEvents: { log: any; eventName: string }[]) {

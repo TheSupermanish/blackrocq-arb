@@ -8,7 +8,7 @@ export const config = {
   corsOrigin: process.env.CORS_ORIGIN || "http://localhost:9991",
   deployBlock: BigInt(100_000_000),
   chunkSize: BigInt(5_000_000),
-  pollIntervalMs: 2_000,
+  pollIntervalMs: 10_000,
 } as const;
 
 // Contract addresses on Arbitrum Sepolia — kept in sync with shared/addresses.ts
