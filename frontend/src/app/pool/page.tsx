@@ -20,21 +20,7 @@ import { useEncryptedShares } from "@/hooks/useEncryptedShares";
 import { Plus, Minus, ExternalLink, AlertTriangle, Coins } from "lucide-react";
 import { formatEther } from "viem";
 import { toast } from "sonner";
-
-function extractRevertReason(err: unknown): string {
-  const msg = err instanceof Error ? err.message : String(err);
-  if (msg.includes("Pool not found") || msg.includes("Pool does not exist"))
-    return "This pool doesn't exist yet. Create it first on the Add tab.";
-  if (msg.includes("Identical tokens"))
-    return "Cannot create a pool with the same token.";
-  if (msg.includes("Pool exists") || msg.includes("Pool already exists"))
-    return "This pool already exists.";
-  if (msg.includes("Not authorized operator"))
-    return "Token contract hasn't authorized the swap contract. Contact the admin.";
-  if (msg.includes("reverted"))
-    return "Transaction would fail. Check your balance or pool state.";
-  return msg;
-}
+import { extractRevertReason } from "@/lib/errors";
 
 function getPoolId(tokenA: Address, tokenB: Address): `0x${string}` {
   const [t0, t1] =

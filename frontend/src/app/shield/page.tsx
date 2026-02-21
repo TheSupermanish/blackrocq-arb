@@ -32,19 +32,9 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { toast } from "sonner";
+import { extractRevertReason } from "@/lib/errors";
 
 type TxStep = "idle" | "approving" | "shielding" | "unshielding" | "done";
-
-function extractRevertReason(err: unknown): string {
-  const msg = err instanceof Error ? err.message : String(err);
-  if (msg.includes("Token not registered"))
-    return "This token pair is not registered in the vault.";
-  if (msg.includes("insufficient allowance"))
-    return "Approval failed. Please try again.";
-  if (msg.includes("reverted"))
-    return "Transaction would fail. Check your balance and try again.";
-  return msg;
-}
 
 const TABS = [
   { key: "shield", label: "Shield", icon: <Shield className="h-4 w-4" /> },

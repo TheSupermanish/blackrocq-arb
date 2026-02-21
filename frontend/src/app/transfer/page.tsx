@@ -18,23 +18,11 @@ import {
 import { useCofhe } from "@/hooks/useCofhe";
 import { Send, Download, Lock, ExternalLink, CheckCircle2, Copy, RefreshCw, Inbox, AlertTriangle, Undo2 } from "lucide-react";
 import { toast } from "sonner";
+import { extractRevertReason } from "@/lib/errors";
 import { useIncomingTransfers, type IncomingTransfer } from "@/hooks/useIncomingTransfers";
 import { useOutgoingTransfers, type OutgoingTransfer } from "@/hooks/useOutgoingTransfers";
 
 type TxStep = "idle" | "encrypting" | "submitting" | "confirming" | "done";
-
-function extractRevertReason(err: unknown): string {
-  const msg = err instanceof Error ? err.message : String(err);
-  if (msg.includes("Not authorized operator")) return "Token contract hasn't authorized the transfer contract. Contact the admin.";
-  if (msg.includes("Not the receiver")) return "You are not the receiver of this transfer.";
-  if (msg.includes("Not the sender")) return "You are not the sender of this transfer.";
-  if (msg.includes("Already claimed")) return "This transfer has already been claimed.";
-  if (msg.includes("Already reverted")) return "This transfer has already been reverted.";
-  if (msg.includes("Transfer reverted")) return "This transfer was reverted by the sender.";
-  if (msg.includes("Receiver is zero address")) return "Invalid receiver address.";
-  if (msg.includes("reverted")) return "Transaction would fail. You may not have enough token balance.";
-  return msg;
-}
 
 const TABS = [
   { key: "send", label: "Send", icon: <Send className="h-4 w-4" /> },

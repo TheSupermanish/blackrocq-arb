@@ -11,6 +11,7 @@ import { FheStatus } from "@/components/FheStatus";
 import { Eye, EyeOff, Lock, Coins, ExternalLink, Loader2, Wallet, ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { extractRevertReason } from "@/lib/errors";
 import { usePrivacyStore } from "@/stores/usePrivacyStore";
 import Link from "next/link";
 import type { Address } from "viem";
@@ -222,8 +223,7 @@ export default function DashboardPage() {
       toast.success(`Minted ${amount} ${symbol}! Tx: ${hash.slice(0, 10)}...`);
     } catch (err) {
       console.error("Mint failed:", err);
-      const msg = err instanceof Error ? err.message : String(err);
-      toast.error(msg.includes("reverted") ? "Transaction failed." : msg);
+      toast.error(extractRevertReason(err));
     } finally {
       setIsMinting(false);
     }

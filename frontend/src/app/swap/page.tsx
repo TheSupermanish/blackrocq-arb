@@ -23,6 +23,7 @@ import { useCofhe } from "@/hooks/useCofhe";
 import { useEncryptedBalance } from "@/hooks/useEncryptedBalance";
 import { ArrowDown, Lock, ExternalLink, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
+import { extractRevertReason } from "@/lib/errors";
 
 function getPoolId(tokenA: Address, tokenB: Address): `0x${string}` {
   const [t0, t1] =
@@ -33,14 +34,6 @@ function getPoolId(tokenA: Address, tokenB: Address): `0x${string}` {
 }
 
 type TxStep = "idle" | "encrypting" | "submitting" | "confirming" | "done";
-
-function extractRevertReason(err: unknown): string {
-  const msg = err instanceof Error ? err.message : String(err);
-  if (msg.includes("Not authorized operator")) return "Token contract hasn't authorized the swap contract. Contact the admin.";
-  if (msg.includes("Pool does not exist")) return "No liquidity pool exists for this token pair.";
-  if (msg.includes("reverted")) return "Transaction would fail. You may not have enough token balance.";
-  return msg;
-}
 
 export default function SwapPage() {
   const { isConnected, chain, address } = useAccount();
