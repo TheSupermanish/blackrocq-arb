@@ -9,7 +9,12 @@ export type ActivityType =
   | "liquidity_added"
   | "liquidity_removed"
   | "shielded"
-  | "unshielded";
+  | "unshielded"
+  | "yield_deposited"
+  | "yield_withdrawn"
+  | "yield_claimed"
+  | "proof_relayed"
+  | "transfer_notified";
 
 export type ActivityItem = {
   id: string; // `${txHash}-${logIndex}`

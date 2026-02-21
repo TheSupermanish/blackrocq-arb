@@ -17,6 +17,9 @@ export type EventDoc = {
   tokenIn?: string;
   poolId?: string;
   amount?: string;
+  dstEid?: number;
+  threshold?: string;
+  result?: boolean;
 };
 
 /**
@@ -97,6 +100,49 @@ export function processLog(log: Log, eventName: string): EventDoc | null {
         user: (args.user as string)?.toLowerCase(),
         encToken: (args.encToken as string)?.toLowerCase(),
         amount: args.amount?.toString(),
+      } as EventDoc;
+
+    // ShadowYieldVault events
+    case "Deposited":
+      return {
+        ...base,
+        user: (args.user as string)?.toLowerCase(),
+        token: (args.token as string)?.toLowerCase(),
+      } as EventDoc;
+
+    case "Withdrawn":
+      return {
+        ...base,
+        user: (args.user as string)?.toLowerCase(),
+        token: (args.token as string)?.toLowerCase(),
+      } as EventDoc;
+
+    case "YieldClaimed":
+      return {
+        ...base,
+        user: (args.user as string)?.toLowerCase(),
+        token: (args.token as string)?.toLowerCase(),
+      } as EventDoc;
+
+    // ShadowXChain events
+    case "ProofRelayed":
+      return {
+        ...base,
+        dstEid: Number(args.dstEid),
+        user: (args.user as string)?.toLowerCase(),
+        token: (args.token as string)?.toLowerCase(),
+        threshold: args.threshold?.toString(),
+        result: args.result as boolean,
+      } as EventDoc;
+
+    case "TransferNotified":
+      return {
+        ...base,
+        dstEid: Number(args.dstEid),
+        sender: (args.sender as string)?.toLowerCase(),
+        receiver: (args.receiver as string)?.toLowerCase(),
+        token: (args.token as string)?.toLowerCase(),
+        transferId: args.transferId?.toString(),
       } as EventDoc;
 
     default:

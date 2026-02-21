@@ -18,6 +18,9 @@ export interface IEvent extends Document {
   tokenIn?: string;
   poolId?: string;
   amount?: string;
+  dstEid?: number;
+  threshold?: string;
+  result?: boolean;
 }
 
 const EventSchema = new Schema<IEvent>(
@@ -38,6 +41,9 @@ const EventSchema = new Schema<IEvent>(
     tokenIn: { type: String, sparse: true },
     poolId: { type: String, sparse: true },
     amount: { type: String, sparse: true },
+    dstEid: { type: Number, sparse: true },
+    threshold: { type: String, sparse: true },
+    result: { type: Boolean, sparse: true },
   },
   { timestamps: false }
 );

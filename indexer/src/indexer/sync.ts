@@ -54,6 +54,33 @@ const eventSources = [
     event: parseAbiItem("event Unshielded(address indexed user, address indexed encToken, uint256 amount)"),
     name: "Unshielded",
   },
+  // ShadowYieldVault events
+  {
+    address: contracts.shadowYieldVault as `0x${string}`,
+    event: parseAbiItem("event Deposited(address indexed user, address indexed token)"),
+    name: "Deposited",
+  },
+  {
+    address: contracts.shadowYieldVault as `0x${string}`,
+    event: parseAbiItem("event Withdrawn(address indexed user, address indexed token)"),
+    name: "Withdrawn",
+  },
+  {
+    address: contracts.shadowYieldVault as `0x${string}`,
+    event: parseAbiItem("event YieldClaimed(address indexed user, address indexed token)"),
+    name: "YieldClaimed",
+  },
+  // ShadowXChain events
+  {
+    address: contracts.shadowXChain as `0x${string}`,
+    event: parseAbiItem("event ProofRelayed(uint32 indexed dstEid, address indexed user, address indexed token, uint256 threshold, bool result)"),
+    name: "ProofRelayed",
+  },
+  {
+    address: contracts.shadowXChain as `0x${string}`,
+    event: parseAbiItem("event TransferNotified(uint32 indexed dstEid, address indexed sender, address indexed receiver, address token, uint256 transferId)"),
+    name: "TransferNotified",
+  },
 ] as const;
 
 async function fetchEventsForRange(fromBlock: bigint, toBlock: bigint) {

@@ -6,6 +6,8 @@ import { getContracts, type TokenInfo } from "@/config/contracts";
 import { fetchUserActivity } from "@/lib/api";
 import type { ActivityItem } from "@/types/activity";
 
+const POLL_INTERVAL_MS = 10_000;
+
 export function useUserActivity() {
   const { address, chain } = useAccount();
   const { tokens } = getContracts(chain?.id ?? 421614);
@@ -46,9 +48,17 @@ export function useUserActivity() {
     }
   }, [address, tokens]);
 
+  // Initial fetch
   useEffect(() => {
     fetchActivity();
   }, [fetchActivity]);
+
+  // Auto-polling every 10s
+  useEffect(() => {
+    if (!address) return;
+    const interval = setInterval(fetchActivity, POLL_INTERVAL_MS);
+    return () => clearInterval(interval);
+  }, [address, fetchActivity]);
 
   return { activities, isLoading, error, refetch: fetchActivity };
 }

@@ -13,10 +13,13 @@ let cachedStats = {
   totalLiquidityOps: 0,
   totalShielded: "0",
   totalUnshielded: "0",
+  totalYieldDeposits: 0,
+  totalYieldClaims: 0,
+  totalXChainRelays: 0,
 };
 
 export async function refreshStats() {
-  const [transfers, swaps, liquidityAdded, liquidityRemoved, shieldedAgg, unshieldedAgg] =
+  const [transfers, swaps, liquidityAdded, liquidityRemoved, shieldedAgg, unshieldedAgg, yieldDeposits, yieldClaims, xchainRelays] =
     await Promise.all([
       EventModel.countDocuments({ eventName: "TransferCreated" }),
       EventModel.countDocuments({ eventName: "Swap" }),
@@ -44,6 +47,9 @@ export async function refreshStats() {
           },
         },
       ]),
+      EventModel.countDocuments({ eventName: "Deposited" }),
+      EventModel.countDocuments({ eventName: "YieldClaimed" }),
+      EventModel.countDocuments({ eventName: "ProofRelayed" }),
     ]);
 
   cachedStats = {
@@ -52,6 +58,9 @@ export async function refreshStats() {
     totalLiquidityOps: liquidityAdded + liquidityRemoved,
     totalShielded: shieldedAgg[0]?.total?.toString() ?? "0",
     totalUnshielded: unshieldedAgg[0]?.total?.toString() ?? "0",
+    totalYieldDeposits: yieldDeposits,
+    totalYieldClaims: yieldClaims,
+    totalXChainRelays: xchainRelays,
   };
 }
 
@@ -215,6 +224,8 @@ function getEventNamesForType(type: string): { eventName?: string | { $in: strin
     swap: ["Swap"],
     liquidity: ["LiquidityAdded", "LiquidityRemoved"],
     shield: ["Shielded", "Unshielded"],
+    earn: ["Deposited", "Withdrawn", "YieldClaimed"],
+    xchain: ["ProofRelayed", "TransferNotified"],
   };
 
   const names = typeMap[type];
@@ -254,6 +265,16 @@ function toActivityItem(event: any, userAddress: string) {
       return { ...base, type: "shielded", token: event.encToken, amount: event.amount };
     case "Unshielded":
       return { ...base, type: "unshielded", token: event.encToken, amount: event.amount };
+    case "Deposited":
+      return { ...base, type: "yield_deposited", token: event.token };
+    case "Withdrawn":
+      return { ...base, type: "yield_withdrawn", token: event.token };
+    case "YieldClaimed":
+      return { ...base, type: "yield_claimed", token: event.token };
+    case "ProofRelayed":
+      return { ...base, type: "proof_relayed", token: event.token, dstEid: event.dstEid };
+    case "TransferNotified":
+      return { ...base, type: "transfer_notified", token: event.token, counterparty: event.sender === userAddress ? event.receiver : event.sender };
     default:
       return { ...base, type: event.eventName };
   }
