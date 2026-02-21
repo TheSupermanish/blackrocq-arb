@@ -19,7 +19,7 @@ services:
       - MONGODB_URI=${MONGODB_URI}
       - ARBITRUM_SEPOLIA_RPC=${ARBITRUM_SEPOLIA_RPC:-https://sepolia-rollup.arbitrum.io/rpc}
       - PORT=4000
-      - CORS_ORIGIN=${CORS_ORIGIN:-https://arb.black.rocq.xyz}
+      - CORS_ORIGIN=${CORS_ORIGIN:-https://arb.rocq.xyz}
     ports:
       - "127.0.0.1:9092:4000"
     restart: unless-stopped
