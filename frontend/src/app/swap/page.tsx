@@ -133,7 +133,7 @@ export default function SwapPage() {
       <div className="w-full max-w-[480px] space-y-4">
       <Card className="p-8">
         <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-xl font-bold">Shadow Swap</h2>
+          <h2 className="text-xl font-bold">Secure Swap</h2>
           <span className="text-xs text-muted">Encrypted AMM</span>
         </div>
 

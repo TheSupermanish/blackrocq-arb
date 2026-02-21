@@ -29,7 +29,6 @@ export function useOutgoingTransfers() {
       const data = await fetchOutgoingTransfers(address, tokenMap);
       setTransfers(data);
     } catch (err) {
-      // Indexer may not be running — fail silently
       setError(
         err instanceof Error ? err : new Error("Failed to fetch transfers")
       );

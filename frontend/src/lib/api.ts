@@ -2,7 +2,7 @@ import type { ActivityItem } from "@/types/activity";
 import type { Address } from "viem";
 
 const INDEXER_URL =
-  process.env.NEXT_PUBLIC_INDEXER_URL || "http://localhost:9992";
+  process.env.NEXT_PUBLIC_INDEXER_URL || "";
 
 async function fetchJSON<T>(path: string): Promise<T> {
   const res = await fetch(`${INDEXER_URL}${path}`).catch(() => null);

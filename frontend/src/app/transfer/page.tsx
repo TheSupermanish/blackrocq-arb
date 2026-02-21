@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useAccount, useWriteContract, usePublicClient } from "wagmi";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
-import { parseEther, decodeEventLog, type Address } from "viem";
+import { parseEther, type Address } from "viem";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { TokenSelect } from "@/components/TokenSelect";
@@ -16,7 +16,7 @@ import {
   type TokenInfo,
 } from "@/config/contracts";
 import { useCofhe } from "@/hooks/useCofhe";
-import { Send, Download, Lock, ExternalLink, CheckCircle2, Copy, RefreshCw, Inbox, AlertTriangle, Undo2 } from "lucide-react";
+import { Send, Download, Lock, ExternalLink, CheckCircle2, RefreshCw, Inbox, AlertTriangle, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { extractRevertReason } from "@/lib/errors";
 import { useIncomingTransfers, type IncomingTransfer } from "@/hooks/useIncomingTransfers";
@@ -40,10 +40,8 @@ export default function TransferPage() {
   const [selectedToken, setSelectedToken] = useState<TokenInfo | null>(null);
   const [receiver, setReceiver] = useState("");
   const [amount, setAmount] = useState("");
-  const [transferId, setTransferId] = useState("");
   const [txStep, setTxStep] = useState<TxStep>("idle");
   const [lastTxHash, setLastTxHash] = useState<string | null>(null);
-  const [lastTransferId, setLastTransferId] = useState<string | null>(null);
 
   const {
     transfers: incomingTransfers,
@@ -96,72 +94,15 @@ export default function TransferPage() {
       setLastTxHash(hash);
 
       setTxStep("confirming");
-      const receipt = await publicClient.waitForTransactionReceipt({ hash });
+      await publicClient.waitForTransactionReceipt({ hash });
 
-      let extractedId: string | null = null;
-      for (const log of receipt.logs) {
-        try {
-          const decoded = decodeEventLog({
-            abi: ShadowTransferABI,
-            data: log.data,
-            topics: log.topics,
-          });
-          if (decoded.eventName === "TransferCreated") {
-            extractedId = String((decoded.args as unknown as { transferId: bigint }).transferId);
-            break;
-          }
-        } catch {
-          // Not a matching event, skip
-        }
-      }
-
-      setLastTransferId(extractedId);
       setTxStep("done");
-      toast.success(
-        extractedId
-          ? `Transfer #${extractedId} created! Share this ID with the receiver.`
-          : `Transfer created! Tx: ${hash.slice(0, 10)}...`
-      );
+      toast.success("Transfer created! The receiver can claim it from their Claim tab.");
       setAmount("");
       setReceiver("");
+      refetchOutgoing();
     } catch (err) {
       console.error("Transfer failed:", err);
-      toast.error(extractRevertReason(err));
-      setTxStep("idle");
-    }
-  };
-
-  const handleClaim = async () => {
-    if (!transferId) return;
-
-    const id = parseInt(transferId, 10);
-    if (isNaN(id) || id < 0 || !Number.isInteger(id)) {
-      toast.error("Transfer ID must be a non-negative integer (e.g. 0, 1, 2)");
-      return;
-    }
-
-    try {
-      setTxStep("submitting");
-      await publicClient!.simulateContract({
-        address: shadowTransfer,
-        abi: ShadowTransferABI,
-        functionName: "claimTransfer",
-        args: [BigInt(id)],
-        account: address,
-      });
-      const hash = await writeContractAsync({
-        address: shadowTransfer,
-        abi: ShadowTransferABI,
-        functionName: "claimTransfer",
-        args: [BigInt(id)],
-      });
-
-      setLastTxHash(hash);
-      setTxStep("done");
-      toast.success(`Transfer #${id} claimed! Tx: ${hash.slice(0, 10)}...`);
-      setTransferId("");
-    } catch (err) {
-      console.error("Claim failed:", err);
       toast.error(extractRevertReason(err));
       setTxStep("idle");
     }
@@ -238,7 +179,7 @@ export default function TransferPage() {
     <div className="flex min-h-[calc(100vh-6rem)] w-full flex-col items-center justify-center py-8">
       <div className="w-full max-w-[480px] space-y-4">
       <Card className="p-8">
-        <h2 className="mb-2 text-xl font-bold">Shadow Transfer</h2>
+        <h2 className="mb-2 text-xl font-bold">Secure Transfer</h2>
         <p className="mb-6 text-sm text-muted">
           Send tokens privately via encrypted escrow on-chain.
         </p>
@@ -249,7 +190,6 @@ export default function TransferPage() {
           onChange={(key) => {
             setTab(key as "send" | "claim");
             setTxStep("idle");
-            setLastTransferId(null);
             setLastTxHash(null);
             if (key === "claim") refetchTransfers();
           }}
@@ -365,7 +305,6 @@ export default function TransferPage() {
             </div>
           ) : (
             <div className="flex flex-col gap-4">
-              {/* Auto-detected incoming transfers */}
               <div>
                 <div className="mb-2 flex items-center justify-between">
                   <h3 className="text-sm font-medium">Incoming Transfers</h3>
@@ -410,78 +349,10 @@ export default function TransferPage() {
                   </div>
                 )}
               </div>
-
-              {/* Divider */}
-              <div className="flex items-center gap-3">
-                <div className="h-px flex-1 bg-white/5" />
-                <span className="text-xs text-muted">or enter manually</span>
-                <div className="h-px flex-1 bg-white/5" />
-              </div>
-
-              {/* Manual fallback */}
-              <div>
-                <label className="mb-2 block text-xs font-medium text-muted">
-                  Transfer ID (numeric)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={transferId}
-                  onChange={(e) => setTransferId(e.target.value)}
-                  placeholder="e.g. 0, 1, 2..."
-                  className="w-full rounded-2xl border border-white/10 bg-surface-card/60 px-4 py-3 text-sm text-foreground outline-none transition-all placeholder:text-muted/40 hover:border-white/15 focus:border-accent-cyan/20 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                />
-              </div>
-              <Button
-                className="w-full"
-                size="lg"
-                onClick={handleClaim}
-                disabled={!transferId || isProcessing}
-              >
-                {isProcessing ? (
-                  <span className="flex items-center gap-2">
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    Confirm in wallet...
-                  </span>
-                ) : (
-                  "Claim Transfer"
-                )}
-              </Button>
             </div>
           )}
         </div>
       </Card>
-
-      {/* Transfer ID result */}
-      {lastTransferId && tab === "send" && (
-        <Card accent="cyan">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-success" />
-              <p className="text-sm font-medium text-success">Transfer Created</p>
-            </div>
-            <div className="flex items-center justify-between rounded-2xl border border-primary/30 bg-surface-card/60 p-4">
-              <div>
-                <p className="text-xs text-muted">Transfer ID</p>
-                <p className="text-2xl font-bold">#{lastTransferId}</p>
-              </div>
-              <button
-                onClick={() => {
-                  navigator.clipboard.writeText(lastTransferId);
-                  toast.success("Transfer ID copied!");
-                }}
-                className="rounded-xl border border-white/10 p-2.5 text-muted transition-all hover:text-foreground hover:bg-white/5"
-              >
-                <Copy className="h-4 w-4" />
-              </button>
-            </div>
-            <p className="text-xs text-muted">
-              Share this Transfer ID with the receiver. They need it to claim the tokens.
-            </p>
-          </div>
-        </Card>
-      )}
 
       {/* Transaction link */}
       {lastTxHash && (

@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { formatEther } from "viem";
+import { useAccount } from "wagmi";
+import { ConnectButton } from "@rainbow-me/rainbowkit";
 import {
   Shield,
   ShieldOff,
@@ -85,6 +89,9 @@ function ProtocolStatsSection() {
 }
 
 export default function Home() {
+  const { isConnected } = useAccount();
+  const router = useRouter();
+
   return (
     <div className="flex flex-col items-center">
       {/* ========== HERO SECTION ========== */}
@@ -168,12 +175,27 @@ export default function Home() {
               </div>
 
               {/* CTA */}
-              <Link
-                href="/swap"
-                className="mt-3 flex w-full items-center justify-center rounded-2xl border border-white/10 bg-btn-gradient py-4 text-lg font-bold text-white shadow-neon transition-all hover:scale-[1.01] active:scale-[0.99]"
-              >
-                Connect Wallet
-              </Link>
+              <div className="mt-3">
+                {isConnected ? (
+                  <button
+                    onClick={() => router.push("/swap")}
+                    className="flex w-full items-center justify-center rounded-2xl border border-white/10 bg-btn-gradient py-4 text-lg font-bold text-white shadow-neon transition-all hover:scale-[1.01] active:scale-[0.99]"
+                  >
+                    Start Swapping
+                  </button>
+                ) : (
+                  <ConnectButton.Custom>
+                    {({ openConnectModal }) => (
+                      <button
+                        onClick={openConnectModal}
+                        className="flex w-full items-center justify-center rounded-2xl border border-white/10 bg-btn-gradient py-4 text-lg font-bold text-white shadow-neon transition-all hover:scale-[1.01] active:scale-[0.99]"
+                      >
+                        Connect Wallet
+                      </button>
+                    )}
+                  </ConnectButton.Custom>
+                )}
+              </div>
             </div>
           </div>
 
@@ -267,13 +289,13 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Shadow Transfer Card */}
+            {/* Secure Transfer Card */}
             <div className="group relative flex h-[500px] flex-col overflow-hidden rounded-[2.5rem] border border-accent-purple/20 bg-gradient-to-br from-[#3b154d] via-[#140e1f] to-surface-dark shadow-lg transition-all duration-500 hover:border-accent-purple/50 hover:shadow-[0_0_40px_rgba(168,85,247,0.15)]">
               <div className="relative z-10 p-10">
                 <div className="mb-6 inline-flex items-center justify-center rounded-xl bg-accent-purple/10 p-3 text-accent-purple ring-1 ring-accent-purple/30 transition-all duration-300 group-hover:bg-accent-purple group-hover:text-white">
                   <Send className="h-8 w-8" />
                 </div>
-                <h3 className="mb-2 text-3xl font-bold text-white">Shadow Transfer</h3>
+                <h3 className="mb-2 text-3xl font-bold text-white">Secure Transfer</h3>
                 <p className="text-lg text-slate-400 transition-colors group-hover:text-slate-300">
                   Send tokens privately via encrypted escrow. Only sender and receiver can see the amount.
                 </p>
@@ -333,7 +355,7 @@ export default function Home() {
                 </div>
                 <ArrowUpRight className="h-5 w-5 text-slate-600 transition-colors group-hover:text-primary" />
               </div>
-              <h3 className="mb-2 text-xl font-bold text-white">Shadow Swap</h3>
+              <h3 className="mb-2 text-xl font-bold text-white">Secure Swap</h3>
               <p className="text-slate-400 group-hover:text-slate-300">
                 Encrypted token swaps with MEV protection and hidden amounts.
               </p>
@@ -465,7 +487,7 @@ export default function Home() {
                 href="/transfer"
                 className="rounded-full border border-white/10 bg-surface-card px-6 py-3 text-sm font-semibold transition-all hover:scale-105 hover:bg-white hover:text-black hover:shadow-lg"
               >
-                Shadow Transfers
+                Secure Transfers
               </Link>
               <Link
                 href="/pool"
@@ -504,9 +526,13 @@ export default function Home() {
           <div className="grid grid-cols-2 gap-8 border-t border-white/5 pt-12 md:grid-cols-4 lg:grid-cols-5">
             <div className="col-span-2">
               <Link href="/" className="group mb-6 flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-tr from-primary to-accent-purple text-white shadow-neon transition-transform group-hover:rotate-6">
-                  <Shield className="h-5 w-5" />
-                </div>
+                <Image
+                  src="/rocqLogo.png"
+                  alt="Blackrocq"
+                  width={32}
+                  height={32}
+                  className="rounded-lg transition-transform group-hover:rotate-6"
+                />
                 <span className="text-xl font-bold tracking-tight text-white">Blackrocq</span>
               </Link>
               <p className="mb-6 max-w-xs text-sm leading-relaxed text-slate-400">

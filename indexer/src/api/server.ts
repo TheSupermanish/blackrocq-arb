@@ -7,7 +7,8 @@ import { logger } from "../index.js";
 export function createServer(): Express {
   const app = express();
 
-  app.use(cors({ origin: config.corsOrigin }));
+  const origins = config.corsOrigin.split(",").map((o) => o.trim());
+  app.use(cors({ origin: origins.length === 1 ? origins[0] : origins }));
   app.use(express.json());
 
   app.use("/api", router);

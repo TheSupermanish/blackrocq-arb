@@ -4,22 +4,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
-import { Shield, FlaskConical, Eye, EyeOff, Menu, X, MoreHorizontal } from "lucide-react";
+import Image from "next/image";
+import { FlaskConical, Eye, EyeOff, Menu, X, MoreHorizontal } from "lucide-react";
 import { clsx } from "clsx";
 import { usePrivacyStore } from "@/stores/usePrivacyStore";
 
 const primaryLinks = [
-  { href: "/dashboard", label: "Dashboard" },
   { href: "/shield", label: "Shield" },
   { href: "/swap", label: "Swap" },
-  { href: "/transfer", label: "Transfer" },
-];
-
-const moreLinks = [
-  { href: "/pool", label: "Pool" },
   { href: "/earn", label: "Earn" },
   { href: "/compliance", label: "Compliance" },
   { href: "/xchain", label: "XChain" },
+];
+
+const moreLinks = [
+  { href: "/dashboard", label: "Dashboard" },
+  { href: "/transfer", label: "Transfer" },
+  { href: "/pool", label: "Pool" },
   { href: "/activity", label: "Activity" },
 ];
 
@@ -76,7 +77,7 @@ export function Navbar() {
           <FlaskConical className="h-3.5 w-3.5" />
           <span>Arbitrum Sepolia Testnet - Real FHE-encrypted transactions via CoFHE</span>
         </div>
-        <div className="relative mx-auto w-fit">
+        <div className="relative mx-auto w-full max-w-4xl">
           {/* Pill background — fades in/out independently */}
           <div
             className={clsx(
@@ -95,27 +96,21 @@ export function Navbar() {
             )}
           >
             {/* Logo */}
-            <Link href="/" className="group flex shrink-0 items-center gap-2.5">
-              <div
+            <Link href="/" className="group flex shrink-0 items-center">
+              <Image
+                src="/rocqLogo.png"
+                alt="Blackrocq"
+                width={44}
+                height={44}
                 className={clsx(
-                  "flex items-center justify-center rounded-xl bg-btn-gradient text-white transition-all duration-500",
-                  scrolled ? "h-8 w-8 shadow-neon/30" : "h-9 w-9 shadow-neon/50"
+                  "rounded-lg transition-all duration-500",
+                  scrolled ? "h-9 w-9" : "h-11 w-11"
                 )}
-              >
-                <Shield className={clsx("transition-all duration-500", scrolled ? "h-4 w-4" : "h-5 w-5")} />
-              </div>
-              <span
-                className={clsx(
-                  "font-bold tracking-tight transition-all duration-500 group-hover:text-gradient",
-                  scrolled ? "text-base" : "text-lg"
-                )}
-              >
-                Blackrocq
-              </span>
+              />
             </Link>
 
             {/* Center nav links (desktop) */}
-            <nav className="hidden items-center gap-0.5 md:flex">
+            <nav className="hidden items-center gap-1 lg:flex">
               {primaryLinks.map((link) => (
                 <Link
                   key={link.href}
@@ -188,7 +183,7 @@ export function Navbar() {
               {/* Mobile hamburger button */}
               <button
                 onClick={() => setMobileOpen((prev) => !prev)}
-                className="rounded-full p-2 text-slate-400 hover:bg-white/5 hover:text-white md:hidden"
+                className="rounded-full p-2 text-slate-400 hover:bg-white/5 hover:text-white lg:hidden"
               >
                 {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
@@ -203,7 +198,7 @@ export function Navbar() {
 
       {/* Mobile slide-out menu */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-[60] md:hidden">
+        <div className="fixed inset-0 z-[60] lg:hidden">
           {/* Backdrop */}
           <div
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"

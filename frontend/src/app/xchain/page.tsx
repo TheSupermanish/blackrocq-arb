@@ -15,17 +15,14 @@ import {
 } from "@/config/contracts";
 import {
   Globe,
-  ArrowRight,
   ShieldCheck,
   Send,
   ExternalLink,
   CheckCircle2,
-  Radio,
-  Layers,
-  Network,
   Zap,
-  Lock,
-  Fingerprint,
+  Info,
+  X,
+  Layers,
   Link2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -42,15 +39,6 @@ const DEST_CHAINS: DestChain[] = [
 
 type RelayStatus = "idle" | "proving" | "quoting" | "sending" | "confirming" | "done" | "failed";
 
-type RelayRecord = {
-  id: number;
-  type: "proof" | "transfer";
-  destChain: string;
-  token: string;
-  txHash: string;
-  timestamp: number;
-};
-
 export default function XChainPage() {
   const { isConnected, chain, address } = useAccount();
   const { tokens } = getContracts(chain?.id ?? 421614);
@@ -65,7 +53,7 @@ export default function XChainPage() {
   const [proofResult, setProofResult] = useState<boolean | null>(null);
   const [relayStatus, setRelayStatus] = useState<RelayStatus>("idle");
   const [lastTxHash, setLastTxHash] = useState<`0x${string}` | null>(null);
-  const [relayHistory, setRelayHistory] = useState<RelayRecord[]>([]);
+  const [infoOpen, setInfoOpen] = useState(false);
 
   // Quote fee for sending proof
   const { data: feeData } = useReadContract({
@@ -147,15 +135,6 @@ export default function XChainPage() {
       await publicClient.waitForTransactionReceipt({ hash });
 
       setRelayStatus("done");
-      const record: RelayRecord = {
-        id: relayHistory.length + 1,
-        type: "proof",
-        destChain: selectedDest.name,
-        token: selectedToken.symbol,
-        txHash: hash,
-        timestamp: Date.now(),
-      };
-      setRelayHistory((prev) => [record, ...prev]);
       toast.success(`Proof relayed to ${selectedDest.name} via LayerZero!`);
     } catch (err) {
       console.error("Relay failed:", err);
@@ -183,91 +162,21 @@ export default function XChainPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 pt-4 pb-16">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500/20 to-indigo-600/10 ring-1 ring-sky-500/20">
-            <Globe className="h-5 w-5 text-sky-400" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-white">XChain</h1>
-            <p className="text-xs text-slate-500">Relay FHE proofs cross-chain via LayerZero V2</p>
-          </div>
-        </div>
-      </div>
-
-      {/* 3-column layout */}
-      <div
-        className="grid gap-5 grid-cols-1 lg:grid-cols-[240px_1fr_240px]"
-      >
-
-        {/* ── Left Column: Features + How it works ── */}
-        <div className="flex flex-col gap-4">
-          {/* Feature cards */}
-          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-500/10 ring-1 ring-sky-500/20">
-                <ShieldCheck className="h-4 w-4 text-sky-400" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-white">FHE on Arbitrum</p>
-                <p className="text-[11px] text-slate-500">Proofs via CoFHE</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/10 ring-1 ring-indigo-500/20">
-                <Layers className="h-4 w-4 text-indigo-400" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-white">LayerZero V2</p>
-                <p className="text-[11px] text-slate-500">OApp message relay</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 ring-1 ring-emerald-500/20">
-                <Globe className="h-4 w-4 text-emerald-400" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-white">Multi-Chain</p>
-                <p className="text-[11px] text-slate-500">Base, OP, Polygon</p>
-              </div>
-            </div>
-          </div>
-
-          {/* How it works */}
-          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-slate-600">How it works</h3>
-            <div className="space-y-3">
-              <div className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-500/10 text-[10px] font-bold text-sky-400 ring-1 ring-sky-500/20">1</span>
-                <p className="text-xs leading-relaxed text-slate-500">
-                  <span className="font-medium text-slate-300">Prove on Arbitrum</span> — Generate an FHE proof that your balance exceeds a threshold.
-                </p>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-500/10 text-[10px] font-bold text-indigo-400 ring-1 ring-indigo-500/20">2</span>
-                <p className="text-xs leading-relaxed text-slate-500">
-                  <span className="font-medium text-slate-300">Relay via LayerZero</span> — Send the proof result to any destination chain.
-                </p>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[10px] font-bold text-emerald-400 ring-1 ring-emerald-500/20">3</span>
-                <p className="text-xs leading-relaxed text-slate-500">
-                  <span className="font-medium text-slate-300">Query anywhere</span> — Any contract on the destination can call isProofVerified().
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Center Column: Relay Proof Form ── */}
-        <div className="rounded-2xl border border-white/10 bg-surface-dark/80 p-6 shadow-card ring-1 ring-white/5 backdrop-blur-2xl">
+    <div className="flex min-h-[calc(100vh-6rem)] w-full flex-col items-center justify-center py-8">
+      <div className="w-full max-w-[480px] space-y-4">
+        <div className="rounded-2xl border border-white/10 bg-surface-dark/80 p-8 shadow-card ring-1 ring-white/5 backdrop-blur-2xl">
           <div className="mb-5 flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/10 ring-1 ring-sky-500/20">
               <Zap className="h-4 w-4 text-sky-400" />
             </div>
-            <h2 className="text-base font-semibold text-white">Relay Proof Cross-Chain</h2>
+            <h2 className="flex-1 text-base font-semibold text-white">Relay Proof Cross-Chain</h2>
+            <button
+              onClick={() => setInfoOpen(true)}
+              className="rounded-full p-1.5 text-slate-500 transition-colors hover:bg-white/5 hover:text-white"
+              title="How does this work?"
+            >
+              <Info className="h-4 w-4" />
+            </button>
           </div>
 
           <div className="space-y-4">
@@ -440,90 +349,91 @@ export default function XChainPage() {
             )}
           </div>
         </div>
+      </div>
 
-        {/* ── Right Column: Architecture + History ── */}
-        <div className="flex flex-col gap-4">
-          {/* Architecture diagram */}
-          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
-            <div className="mb-3 flex items-center gap-2">
-              <Network className="h-3.5 w-3.5 text-slate-600" />
-              <span className="text-xs font-semibold uppercase tracking-widest text-slate-600">Architecture</span>
+      {/* Info Modal */}
+      {infoOpen && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            onClick={() => setInfoOpen(false)}
+          />
+          <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-surface-dark/95 p-6 shadow-2xl backdrop-blur-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-white">How XChain Relay Works</h3>
+              <button
+                onClick={() => setInfoOpen(false)}
+                className="rounded-full p-1.5 text-slate-400 hover:bg-white/5 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
 
-            <div className="flex flex-col items-center gap-3">
-              {/* Source */}
-              <div className="w-full rounded-xl border border-sky-500/20 bg-sky-500/5 px-3 py-3 text-center">
+            {/* Architecture */}
+            <div className="mb-5 flex flex-col items-center gap-2.5">
+              <div className="w-full rounded-xl border border-sky-500/20 bg-sky-500/5 px-3 py-2.5 text-center">
                 <p className="text-[10px] font-semibold text-sky-400">Arbitrum Sepolia</p>
-                <p className="text-sm font-bold text-white mt-0.5">ShadowXChain</p>
-                <p className="text-[10px] text-slate-500 mt-0.5">OApp Sender</p>
-                <span className="mt-1.5 inline-block rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-400 ring-1 ring-sky-500/20">sendProof()</span>
+                <p className="text-sm font-bold text-white">SecureXChain</p>
+                <span className="mt-1 inline-block rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-400 ring-1 ring-sky-500/20">sendProof()</span>
               </div>
-
-              {/* Arrow */}
-              <div className="flex flex-col items-center gap-0.5 py-1">
-                <div className="h-4 w-px bg-gradient-to-b from-sky-500/40 to-indigo-500/40" />
+              <div className="flex flex-col items-center gap-0.5">
+                <div className="h-3 w-px bg-gradient-to-b from-sky-500/40 to-indigo-500/40" />
                 <div className="flex items-center gap-1.5 rounded-full bg-indigo-500/10 px-2.5 py-1 ring-1 ring-indigo-500/20">
                   <Link2 className="h-3 w-3 text-indigo-400" />
                   <span className="text-[10px] font-medium text-indigo-400">LayerZero V2</span>
                 </div>
-                <div className="h-4 w-px bg-gradient-to-b from-indigo-500/40 to-emerald-500/40" />
+                <div className="h-3 w-px bg-gradient-to-b from-indigo-500/40 to-emerald-500/40" />
               </div>
-
-              {/* Destination */}
-              <div className="w-full rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-3 py-3 text-center">
+              <div className="w-full rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-3 py-2.5 text-center">
                 <p className="text-[10px] font-semibold text-emerald-400">Destination Chain</p>
-                <p className="text-sm font-bold text-white mt-0.5">XChainReceiver</p>
-                <p className="text-[10px] text-slate-500 mt-0.5">OApp Receiver</p>
-                <span className="mt-1.5 inline-block rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400 ring-1 ring-emerald-500/20">isProofVerified()</span>
+                <p className="text-sm font-bold text-white">XChainReceiver</p>
+                <span className="mt-1 inline-block rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400 ring-1 ring-emerald-500/20">isProofVerified()</span>
               </div>
             </div>
-          </div>
 
-          {/* Relay history */}
-          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
-            <div className="mb-3 flex items-center gap-2">
-              <Radio className="h-3.5 w-3.5 text-slate-600" />
-              <span className="text-xs font-semibold uppercase tracking-widest text-slate-600">Relay History</span>
+            {/* Steps */}
+            <div className="space-y-3">
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-500/10 text-[10px] font-bold text-sky-400 ring-1 ring-sky-500/20">1</span>
+                <p className="text-xs leading-relaxed text-slate-400">
+                  <span className="font-medium text-slate-200">Prove on Arbitrum</span> — Generate an FHE proof that your encrypted balance exceeds a threshold.
+                </p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-500/10 text-[10px] font-bold text-indigo-400 ring-1 ring-indigo-500/20">2</span>
+                <p className="text-xs leading-relaxed text-slate-400">
+                  <span className="font-medium text-slate-200">Relay via LayerZero</span> — The boolean proof result is sent cross-chain. Your actual balance is never revealed.
+                </p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[10px] font-bold text-emerald-400 ring-1 ring-emerald-500/20">3</span>
+                <p className="text-xs leading-relaxed text-slate-400">
+                  <span className="font-medium text-slate-200">Use anywhere</span> — DeFi protocols on the destination chain can query your credit tier for lending, airdrops, and more.
+                </p>
+              </div>
             </div>
 
-            {relayHistory.length > 0 ? (
-              <div className="space-y-2">
-                {relayHistory.map((record) => (
-                  <div
-                    key={record.id}
-                    className="flex items-center justify-between rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2"
-                  >
-                    <div>
-                      <p className="text-xs font-medium text-white">
-                        {record.token} → {record.destChain.split(" ")[0]}
-                      </p>
-                      <p className="text-[10px] text-slate-600">
-                        {new Date(record.timestamp).toLocaleTimeString()}
-                      </p>
-                    </div>
-                    <a
-                      href={`https://sepolia.arbiscan.io/tx/${record.txHash}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sky-400 hover:text-sky-300"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  </div>
-                ))}
+            {/* Features */}
+            <div className="mt-5 flex gap-2">
+              <div className="flex-1 rounded-lg border border-white/5 bg-white/[0.02] p-2.5 text-center">
+                <ShieldCheck className="mx-auto mb-1 h-4 w-4 text-sky-400" />
+                <p className="text-[10px] font-medium text-slate-300">FHE Proofs</p>
+                <p className="text-[9px] text-slate-600">via CoFHE</p>
               </div>
-            ) : (
-              <div className="flex flex-col items-center py-6 text-center">
-                <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-xl border border-white/5 bg-white/[0.02]">
-                  <Send className="h-4 w-4 text-slate-700" />
-                </div>
-                <p className="text-xs text-slate-600">No relays yet</p>
-                <p className="mt-0.5 text-[10px] text-slate-700">Send your first proof to see it here</p>
+              <div className="flex-1 rounded-lg border border-white/5 bg-white/[0.02] p-2.5 text-center">
+                <Layers className="mx-auto mb-1 h-4 w-4 text-indigo-400" />
+                <p className="text-[10px] font-medium text-slate-300">LayerZero V2</p>
+                <p className="text-[9px] text-slate-600">OApp relay</p>
               </div>
-            )}
+              <div className="flex-1 rounded-lg border border-white/5 bg-white/[0.02] p-2.5 text-center">
+                <Globe className="mx-auto mb-1 h-4 w-4 text-emerald-400" />
+                <p className="text-[10px] font-medium text-slate-300">Multi-Chain</p>
+                <p className="text-[9px] text-slate-600">Base, OP, Polygon</p>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

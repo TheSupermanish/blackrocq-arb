@@ -25,9 +25,10 @@ import {
   CheckCircle2,
   ExternalLink,
   Lock,
-  Clock,
   Sparkles,
   ShieldCheck,
+  Info,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { extractRevertReason } from "@/lib/errors";
@@ -60,132 +61,6 @@ const VAULT_STYLE: Record<string, { color: string; gradientFrom: string; gradien
 };
 
 const DEFAULT_STYLE = VAULT_STYLE.sETH;
-
-/* ──────────────────────────────────────────────────────── */
-/*  Vault Row                                               */
-/* ──────────────────────────────────────────────────────── */
-
-function VaultRow({
-  token,
-  yieldVaultAddress,
-  isSelected,
-  onClick,
-}: {
-  token: TokenInfo;
-  yieldVaultAddress: Address;
-  isSelected: boolean;
-  onClick: () => void;
-}) {
-  const { address } = useAccount();
-  const { balance, isUnsealing } = useEncryptedBalance(token.address);
-  const cfg = VAULT_STYLE[token.symbol] ?? DEFAULT_STYLE;
-
-  // Read APY from contract
-  const { data: yieldBps } = useReadContract({
-    address: yieldVaultAddress,
-    abi: ShadowYieldVaultABI,
-    functionName: "getYieldBps",
-    args: [token.address],
-  });
-
-  const bps = yieldBps ? Number(yieldBps) : 0;
-  const apyLabel = bps > 0 ? `${(bps / 100).toFixed(2)}%` : "—";
-
-  const { data: hasPosition } = useReadContract({
-    address: yieldVaultAddress,
-    abi: ShadowYieldVaultABI,
-    functionName: "hasPosition",
-    args: address ? [token.address, address] : undefined,
-    query: { enabled: !!address },
-  });
-
-  const { data: depositTime } = useReadContract({
-    address: yieldVaultAddress,
-    abi: ShadowYieldVaultABI,
-    functionName: "getDepositTime",
-    args: address ? [token.address, address] : undefined,
-    query: { enabled: !!address && !!hasPosition },
-  });
-
-  const depositTimestamp = depositTime ? Number(depositTime) : 0;
-  const now = Math.floor(Date.now() / 1000);
-  const daysDeposited = depositTimestamp > 0 ? Math.floor((now - depositTimestamp) / 86400) : 0;
-
-  return (
-    <button
-      onClick={onClick}
-      className={clsx(
-        "group relative w-full overflow-hidden rounded-2xl border p-[1px] text-left transition-all duration-500",
-        isSelected
-          ? "border-white/20 shadow-card"
-          : clsx(cfg.borderColor, cfg.glowColor, "shadow-none"),
-      )}
-    >
-      {/* Gradient background */}
-      <div className={clsx(
-        "absolute inset-0 bg-gradient-to-r opacity-0 transition-opacity duration-500",
-        cfg.gradientFrom, cfg.gradientTo,
-        isSelected ? "opacity-100" : "group-hover:opacity-60"
-      )} />
-
-      <div className={clsx(
-        "relative flex items-center gap-4 rounded-[calc(1rem-1px)] px-5 py-4 transition-all duration-300",
-        isSelected ? "bg-surface-dark/60" : "bg-surface-dark/90"
-      )}>
-        {/* Token icon */}
-        <div className={clsx(
-          "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 text-base font-bold transition-all duration-300",
-          cfg.iconBg,
-          isSelected && "scale-110"
-        )}>
-          {cfg.letter}
-        </div>
-
-        {/* Token info */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="text-[15px] font-semibold text-white">{token.symbol}</span>
-            <span className="text-xs text-slate-500">{token.name}</span>
-          </div>
-          <div className="mt-0.5 flex items-center gap-3 text-xs text-slate-500">
-            {hasPosition ? (
-              <span className="flex items-center gap-1 text-emerald-400/80">
-                <Clock className="h-3 w-3" />
-                {daysDeposited}d earning
-              </span>
-            ) : (
-              <span className="flex items-center gap-1">
-                <Lock className="h-3 w-3" />
-                {isUnsealing ? "Decrypting..." : balance !== null ? `${parseFloat(formatEther(balance)).toLocaleString(undefined, { maximumFractionDigits: 2 })} available` : "Balance encrypted"}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* APY */}
-        <div className="flex shrink-0 flex-col items-end gap-0.5">
-          <span className={clsx("text-xl font-bold tabular-nums tracking-tight", cfg.color)}>
-            {apyLabel}
-          </span>
-          <span className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-slate-500">
-            <TrendingUp className="h-3 w-3" />
-            APY
-          </span>
-        </div>
-
-        {/* Selection indicator */}
-        <div className={clsx(
-          "ml-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all duration-300",
-          isSelected
-            ? "border-emerald-400 bg-emerald-400/20"
-            : "border-white/10 bg-transparent"
-        )}>
-          {isSelected && <div className="h-2 w-2 rounded-full bg-emerald-400" />}
-        </div>
-      </div>
-    </button>
-  );
-}
 
 /* ──────────────────────────────────────────────────────── */
 /*  Action Panel                                            */
@@ -488,6 +363,7 @@ export default function EarnPage() {
   const { isConnected, chain } = useAccount();
   const { tokens, shadowYieldVault } = getContracts(chain?.id ?? 421614);
   const [selectedToken, setSelectedToken] = useState<TokenInfo | null>(null);
+  const [infoOpen, setInfoOpen] = useState(false);
 
   if (!isConnected) {
     return (
@@ -505,64 +381,145 @@ export default function EarnPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pt-4 pb-16">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/20 to-emerald-600/5 ring-1 ring-emerald-500/20">
-            <TrendingUp className="h-5 w-5 text-emerald-400" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-white">Yield Vaults</h1>
-            <p className="text-xs text-slate-500">Deposit encrypted tokens. Earn privately.</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Main layout — vault list + action panel */}
-      <div className="grid gap-6 md:grid-cols-[1fr,380px]">
-        {/* Left: Vault list */}
-        <div className="flex flex-col gap-3">
-          {/* Column header */}
-          <div className="flex items-center justify-between px-5 pb-1">
-            <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-600">Vault</span>
-            <div className="flex items-center gap-12 pr-7">
-              <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-600">APY</span>
+    <div className="flex min-h-[calc(100vh-6rem)] w-full flex-col items-center justify-center py-8">
+      <div className="w-full max-w-[520px] space-y-4">
+        <div className="rounded-2xl border border-white/10 bg-surface-dark/80 p-6 shadow-card ring-1 ring-white/5 backdrop-blur-2xl">
+          {/* Title */}
+          <div className="mb-5 flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 ring-1 ring-emerald-500/20">
+              <TrendingUp className="h-4 w-4 text-emerald-400" />
             </div>
+            <h2 className="flex-1 text-base font-semibold text-white">Yield Vaults</h2>
+            <button
+              onClick={() => setInfoOpen(true)}
+              className="rounded-full p-1.5 text-slate-500 transition-colors hover:bg-white/5 hover:text-white"
+              title="How do yield vaults work?"
+            >
+              <Info className="h-4 w-4" />
+            </button>
           </div>
 
-          {tokens.map((token) => (
-            <VaultRow
-              key={token.symbol}
-              token={token}
-              yieldVaultAddress={shadowYieldVault}
-              isSelected={selectedToken?.symbol === token.symbol}
-              onClick={() => setSelectedToken(
-                selectedToken?.symbol === token.symbol ? null : token
-              )}
-            />
-          ))}
-
-          {/* Privacy note */}
-          <div className="mt-2 flex items-start gap-3 rounded-2xl border border-white/5 bg-white/[0.02] px-5 py-4">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-slate-600" />
-            <div className="space-y-1 text-xs leading-relaxed text-slate-500">
-              <p>
-                <span className="font-medium text-slate-400">All positions are FHE-encrypted.</span>{" "}
-                Deposit amounts, vault balances, and earned yield are invisible on-chain.
-              </p>
-              <p>
-                Yield accrues per-second. Claim anytime without withdrawing principal.
-              </p>
-            </div>
+          {/* Vault selector */}
+          <div className="mb-5 flex gap-2">
+            {tokens.map((token) => {
+              const cfg = VAULT_STYLE[token.symbol] ?? DEFAULT_STYLE;
+              const isSelected = selectedToken?.symbol === token.symbol;
+              return (
+                <VaultPill
+                  key={token.symbol}
+                  token={token}
+                  cfg={cfg}
+                  isSelected={isSelected}
+                  yieldVaultAddress={shadowYieldVault}
+                  onClick={() => setSelectedToken(isSelected ? null : token)}
+                />
+              );
+            })}
           </div>
-        </div>
 
-        {/* Right: Action panel */}
-        <div className="rounded-2xl border border-white/10 bg-surface-dark/80 p-6 shadow-card ring-1 ring-white/5 backdrop-blur-2xl md:sticky md:top-28 md:self-start">
+          {/* Action panel */}
           <ActionPanel selectedToken={selectedToken} />
         </div>
       </div>
+
+      {/* Info Modal */}
+      {infoOpen && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            onClick={() => setInfoOpen(false)}
+          />
+          <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-surface-dark/95 p-6 shadow-2xl backdrop-blur-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-white">How Yield Vaults Work</h3>
+              <button
+                onClick={() => setInfoOpen(false)}
+                className="rounded-full p-1.5 text-slate-400 hover:bg-white/5 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[10px] font-bold text-emerald-400 ring-1 ring-emerald-500/20">1</span>
+                <p className="text-xs leading-relaxed text-slate-400">
+                  <span className="font-medium text-slate-200">Deposit encrypted tokens</span> — Your deposit amount is FHE-encrypted. Nobody can see how much you deposited.
+                </p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[10px] font-bold text-emerald-400 ring-1 ring-emerald-500/20">2</span>
+                <p className="text-xs leading-relaxed text-slate-400">
+                  <span className="font-medium text-slate-200">Earn yield privately</span> — Yield accrues per-second on encrypted balances. APY rates are set per token.
+                </p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[10px] font-bold text-emerald-400 ring-1 ring-emerald-500/20">3</span>
+                <p className="text-xs leading-relaxed text-slate-400">
+                  <span className="font-medium text-slate-200">Claim or withdraw anytime</span> — Claim yield without touching principal, or withdraw everything at once.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-3">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+              <p className="text-xs leading-relaxed text-slate-400">
+                <span className="font-medium text-slate-200">All positions are FHE-encrypted.</span>{" "}
+                Deposit amounts, vault balances, and earned yield are invisible on-chain.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+/* ──────────────────────────────────────────────────────── */
+/*  Vault Pill (compact selector)                           */
+/* ──────────────────────────────────────────────────────── */
+
+function VaultPill({
+  token,
+  cfg,
+  isSelected,
+  yieldVaultAddress,
+  onClick,
+}: {
+  token: TokenInfo;
+  cfg: (typeof VAULT_STYLE)[string];
+  isSelected: boolean;
+  yieldVaultAddress: Address;
+  onClick: () => void;
+}) {
+  const { data: yieldBps } = useReadContract({
+    address: yieldVaultAddress,
+    abi: ShadowYieldVaultABI,
+    functionName: "getYieldBps",
+    args: [token.address],
+  });
+
+  const bps = yieldBps ? Number(yieldBps) : 0;
+  const apyLabel = bps > 0 ? `${(bps / 100).toFixed(1)}%` : "—";
+
+  return (
+    <button
+      onClick={onClick}
+      className={clsx(
+        "group flex-1 rounded-xl border p-3 text-center transition-all duration-200",
+        isSelected
+          ? clsx(cfg.borderColor.replace("hover:", ""), "bg-white/[0.04] shadow-card")
+          : "border-white/[0.06] bg-white/[0.02] hover:border-white/10"
+      )}
+    >
+      <div className={clsx(
+        "mx-auto mb-1.5 flex h-9 w-9 items-center justify-center rounded-lg ring-1 text-sm font-bold",
+        cfg.iconBg,
+      )}>
+        {cfg.letter}
+      </div>
+      <p className="text-xs font-semibold text-white">{token.symbol}</p>
+      <p className={clsx("mt-0.5 text-xs font-bold", cfg.color)}>{apyLabel} <span className="text-[10px] font-normal text-slate-500">APY</span></p>
+    </button>
   );
 }
