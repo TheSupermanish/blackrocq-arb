@@ -2,17 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
-import { Shield, FlaskConical, Eye, EyeOff, Menu, X } from "lucide-react";
+import { Shield, FlaskConical, Eye, EyeOff, Menu, X, MoreHorizontal } from "lucide-react";
 import { clsx } from "clsx";
 import { usePrivacyStore } from "@/stores/usePrivacyStore";
 
-const navLinks = [
+const primaryLinks = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/shield", label: "Shield" },
   { href: "/swap", label: "Swap" },
   { href: "/transfer", label: "Transfer" },
+];
+
+const moreLinks = [
   { href: "/pool", label: "Pool" },
   { href: "/earn", label: "Earn" },
   { href: "/compliance", label: "Compliance" },
@@ -20,11 +23,15 @@ const navLinks = [
   { href: "/activity", label: "Activity" },
 ];
 
+const navLinks = [...primaryLinks, ...moreLinks];
+
 export function Navbar() {
   const pathname = usePathname();
   const { globalHidden, toggleGlobal } = usePrivacyStore();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -33,10 +40,22 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Close mobile menu on route change
+  // Close menus on route change
   useEffect(() => {
     setMobileOpen(false);
+    setMoreOpen(false);
   }, [pathname]);
+
+  // Close "more" dropdown on outside click
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setMoreOpen(false);
+      }
+    }
+    if (moreOpen) document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [moreOpen]);
 
   return (
     <>
@@ -97,7 +116,7 @@ export function Navbar() {
 
             {/* Center nav links (desktop) */}
             <nav className="hidden items-center gap-0.5 md:flex">
-              {navLinks.map((link) => (
+              {primaryLinks.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
@@ -111,6 +130,39 @@ export function Navbar() {
                   {link.label}
                 </Link>
               ))}
+
+              {/* More dropdown */}
+              <div className="relative" ref={moreRef}>
+                <button
+                  onClick={() => setMoreOpen((v) => !v)}
+                  className={clsx(
+                    "rounded-full px-2.5 py-1.5 text-[13px] font-medium transition-all duration-200",
+                    moreOpen || moreLinks.some((l) => l.href === pathname)
+                      ? "bg-white/10 text-white"
+                      : "text-slate-400 hover:bg-white/5 hover:text-white"
+                  )}
+                >
+                  <MoreHorizontal className="h-4 w-4" />
+                </button>
+                {moreOpen && (
+                  <div className="absolute left-1/2 top-full z-50 mt-2 -translate-x-1/2 rounded-xl border border-white/10 bg-surface-dark/95 py-1.5 shadow-2xl backdrop-blur-2xl">
+                    {moreLinks.map((link) => (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        className={clsx(
+                          "block whitespace-nowrap px-5 py-2 text-sm font-medium transition-all duration-150",
+                          pathname === link.href
+                            ? "bg-white/10 text-white"
+                            : "text-slate-400 hover:bg-white/5 hover:text-white"
+                        )}
+                      >
+                        {link.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
             </nav>
 
             {/* Right side */}
