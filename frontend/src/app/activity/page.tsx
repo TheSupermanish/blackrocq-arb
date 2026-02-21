@@ -26,10 +26,12 @@ import {
   AlertTriangle,
   Undo2,
   Loader2,
+  TrendingUp,
+  Globe,
 } from "lucide-react";
 import { clsx } from "clsx";
 
-type FilterTab = "all" | "transfers" | "swaps" | "shield" | "liquidity";
+type FilterTab = "all" | "transfers" | "swaps" | "shield" | "liquidity" | "earn" | "xchain";
 
 const FILTER_TABS: { key: FilterTab; label: string }[] = [
   { key: "all", label: "All" },
@@ -37,6 +39,8 @@ const FILTER_TABS: { key: FilterTab; label: string }[] = [
   { key: "swaps", label: "Swaps" },
   { key: "shield", label: "Shield" },
   { key: "liquidity", label: "Liquidity" },
+  { key: "earn", label: "Earn" },
+  { key: "xchain", label: "XChain" },
 ];
 
 const TYPE_TO_FILTER: Record<ActivityType, FilterTab> = {
@@ -49,6 +53,11 @@ const TYPE_TO_FILTER: Record<ActivityType, FilterTab> = {
   liquidity_removed: "liquidity",
   shielded: "shield",
   unshielded: "shield",
+  yield_deposited: "earn",
+  yield_withdrawn: "earn",
+  yield_claimed: "earn",
+  proof_relayed: "xchain",
+  transfer_notified: "xchain",
 };
 
 function getActivityIcon(type: ActivityType) {
@@ -71,6 +80,13 @@ function getActivityIcon(type: ActivityType) {
       return <Shield className="h-4 w-4 text-primary" />;
     case "unshielded":
       return <ShieldOff className="h-4 w-4" />;
+    case "yield_deposited":
+    case "yield_withdrawn":
+    case "yield_claimed":
+      return <TrendingUp className="h-4 w-4" />;
+    case "proof_relayed":
+    case "transfer_notified":
+      return <Globe className="h-4 w-4" />;
   }
 }
 
@@ -89,6 +105,13 @@ function getIconBg(type: ActivityType): string {
     case "shielded":
     case "unshielded":
       return "bg-accent-purple/10";
+    case "yield_deposited":
+    case "yield_withdrawn":
+    case "yield_claimed":
+      return "bg-emerald-500/10";
+    case "proof_relayed":
+    case "transfer_notified":
+      return "bg-sky-500/10";
   }
 }
 
@@ -116,6 +139,16 @@ function getActivityDescription(item: ActivityItem): string {
       return `Shielded ${item.tokenSymbol ?? "tokens"}`;
     case "unshielded":
       return `Unshielded ${item.tokenSymbol ?? "tokens"}`;
+    case "yield_deposited":
+      return `Deposited ${item.tokenSymbol ?? "tokens"} into yield vault`;
+    case "yield_withdrawn":
+      return `Withdrawn ${item.tokenSymbol ?? "tokens"} from yield vault`;
+    case "yield_claimed":
+      return `Claimed yield for ${item.tokenSymbol ?? "tokens"}`;
+    case "proof_relayed":
+      return `Relayed compliance proof cross-chain`;
+    case "transfer_notified":
+      return `Cross-chain transfer notified`;
   }
 }
 

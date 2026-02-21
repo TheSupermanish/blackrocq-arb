@@ -28,38 +28,38 @@ import {
   Clock,
   Sparkles,
   ShieldCheck,
-  Eye,
-  EyeOff,
-  ChevronDown,
 } from "lucide-react";
 import { toast } from "sonner";
+import { extractRevertReason } from "@/lib/errors";
 import { clsx } from "clsx";
 
 type TxStep = "idle" | "encrypting" | "depositing" | "withdrawing" | "claiming" | "done";
 
-const VAULT_CONFIG: Record<string, { bps: number; label: string; color: string; gradientFrom: string; gradientTo: string; iconBg: string; borderColor: string; glowColor: string; letter: string }> = {
+const VAULT_STYLE: Record<string, { color: string; gradientFrom: string; gradientTo: string; iconBg: string; borderColor: string; glowColor: string; letter: string }> = {
   sETH: {
-    bps: 300, label: "3.00%", color: "text-blue-400", letter: "E",
+    color: "text-blue-400", letter: "E",
     gradientFrom: "from-blue-500/20", gradientTo: "to-blue-600/5",
     iconBg: "bg-blue-500/15 text-blue-400 ring-blue-500/30",
     borderColor: "border-blue-500/20 hover:border-blue-500/40",
     glowColor: "group-hover:shadow-[0_0_40px_-5px_rgba(59,130,246,0.3)]",
   },
   sUSDC: {
-    bps: 500, label: "5.00%", color: "text-emerald-400", letter: "U",
+    color: "text-emerald-400", letter: "U",
     gradientFrom: "from-emerald-500/20", gradientTo: "to-emerald-600/5",
     iconBg: "bg-emerald-500/15 text-emerald-400 ring-emerald-500/30",
     borderColor: "border-emerald-500/20 hover:border-emerald-500/40",
     glowColor: "group-hover:shadow-[0_0_40px_-5px_rgba(16,185,129,0.3)]",
   },
   sBTC: {
-    bps: 200, label: "2.00%", color: "text-amber-400", letter: "B",
+    color: "text-amber-400", letter: "B",
     gradientFrom: "from-amber-500/20", gradientTo: "to-amber-600/5",
     iconBg: "bg-amber-500/15 text-amber-400 ring-amber-500/30",
     borderColor: "border-amber-500/20 hover:border-amber-500/40",
     glowColor: "group-hover:shadow-[0_0_40px_-5px_rgba(245,158,11,0.3)]",
   },
 };
+
+const DEFAULT_STYLE = VAULT_STYLE.sETH;
 
 /* ──────────────────────────────────────────────────────── */
 /*  Vault Row                                               */
@@ -78,7 +78,18 @@ function VaultRow({
 }) {
   const { address } = useAccount();
   const { balance, isUnsealing } = useEncryptedBalance(token.address);
-  const cfg = VAULT_CONFIG[token.symbol] ?? VAULT_CONFIG.sETH;
+  const cfg = VAULT_STYLE[token.symbol] ?? DEFAULT_STYLE;
+
+  // Read APY from contract
+  const { data: yieldBps } = useReadContract({
+    address: yieldVaultAddress,
+    abi: ShadowYieldVaultABI,
+    functionName: "getYieldBps",
+    args: [token.address],
+  });
+
+  const bps = yieldBps ? Number(yieldBps) : 0;
+  const apyLabel = bps > 0 ? `${(bps / 100).toFixed(2)}%` : "—";
 
   const { data: hasPosition } = useReadContract({
     address: yieldVaultAddress,
@@ -154,7 +165,7 @@ function VaultRow({
         {/* APY */}
         <div className="flex shrink-0 flex-col items-end gap-0.5">
           <span className={clsx("text-xl font-bold tabular-nums tracking-tight", cfg.color)}>
-            {cfg.label}
+            {apyLabel}
           </span>
           <span className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-slate-500">
             <TrendingUp className="h-3 w-3" />
@@ -202,7 +213,19 @@ function ActionPanel({ selectedToken }: { selectedToken: TokenInfo | null }) {
     query: { enabled: !!address && !!selectedToken },
   });
 
-  const cfg = selectedToken ? VAULT_CONFIG[selectedToken.symbol] : null;
+  // Read APY from contract
+  const { data: yieldBps } = useReadContract({
+    address: shadowYieldVault,
+    abi: ShadowYieldVaultABI,
+    functionName: "getYieldBps",
+    args: selectedToken ? [selectedToken.address] : undefined,
+    query: { enabled: !!selectedToken },
+  });
+
+  const bps = yieldBps ? Number(yieldBps) : 0;
+  const apyLabel = bps > 0 ? `${(bps / 100).toFixed(2)}%` : "—";
+
+  const cfg = selectedToken ? (VAULT_STYLE[selectedToken.symbol] ?? DEFAULT_STYLE) : null;
 
   const handleDeposit = async () => {
     if (!selectedToken || !amount || !address || !publicClient || !isInitialized) return;
@@ -228,8 +251,7 @@ function ActionPanel({ selectedToken }: { selectedToken: TokenInfo | null }) {
       setAmount("");
     } catch (err) {
       console.error("Deposit failed:", err);
-      const msg = err instanceof Error ? err.message : String(err);
-      toast.error(msg.includes("reverted") ? "Transaction failed. Check your balance." : msg);
+      toast.error(extractRevertReason(err));
       setTxStep("idle");
     }
   };
@@ -249,8 +271,7 @@ function ActionPanel({ selectedToken }: { selectedToken: TokenInfo | null }) {
       toast.success(`Withdrawn ${selectedToken.symbol} + yield!`);
     } catch (err) {
       console.error("Withdraw failed:", err);
-      const msg = err instanceof Error ? err.message : String(err);
-      toast.error(msg.includes("No position") ? "No deposit found for this token." : msg);
+      toast.error(extractRevertReason(err));
       setTxStep("idle");
     }
   };
@@ -270,8 +291,7 @@ function ActionPanel({ selectedToken }: { selectedToken: TokenInfo | null }) {
       toast.success(`Claimed ${selectedToken.symbol} yield!`);
     } catch (err) {
       console.error("Claim yield failed:", err);
-      const msg = err instanceof Error ? err.message : String(err);
-      toast.error(msg.includes("No position") ? "No deposit found." : msg);
+      toast.error(extractRevertReason(err));
       setTxStep("idle");
     }
   };
@@ -355,7 +375,7 @@ function ActionPanel({ selectedToken }: { selectedToken: TokenInfo | null }) {
           <div className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.02] px-4 py-3">
             <span className="text-xs text-slate-500">Estimated yield</span>
             <span className={clsx("text-sm font-semibold", cfg.color)}>
-              {cfg.label} APY
+              {apyLabel} APY
             </span>
           </div>
 
@@ -371,7 +391,7 @@ function ActionPanel({ selectedToken }: { selectedToken: TokenInfo | null }) {
           {txStep === "done" && (
             <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-400">
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>Now earning {cfg.label} APY on your {selectedToken.symbol}.</span>
+              <span>Now earning {apyLabel} APY on your {selectedToken.symbol}.</span>
             </div>
           )}
 

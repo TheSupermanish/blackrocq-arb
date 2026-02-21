@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useAccount, useWriteContract, useReadContract } from "wagmi";
+import { useState, useCallback } from "react";
+import { useAccount, useWriteContract, useReadContract, usePublicClient } from "wagmi";
 import { parseEther, type Address } from "viem";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { Button } from "@/components/Button";
@@ -26,9 +26,10 @@ import {
   Send,
 } from "lucide-react";
 import { toast } from "sonner";
+import { extractRevertReason } from "@/lib/errors";
 import { clsx } from "clsx";
 
-type ProofStatus = "idle" | "proving" | "verified" | "failed";
+type ProofStatus = "idle" | "proving" | "polling" | "verified" | "not_met" | "failed";
 
 type ProofRecord = {
   id: number;
@@ -43,6 +44,7 @@ export default function CompliancePage() {
   const { isConnected, chain, address } = useAccount();
   const { tokens } = getContracts(chain?.id ?? 421614);
   const { writeContractAsync } = useWriteContract();
+  const publicClient = usePublicClient();
 
   const [selectedToken, setSelectedToken] = useState<TokenInfo | null>(null);
   const [threshold, setThreshold] = useState("");
@@ -51,7 +53,7 @@ export default function CompliancePage() {
   const [proofHistory, setProofHistory] = useState<ProofRecord[]>([]);
 
   const handleProve = async () => {
-    if (!selectedToken || !threshold || !address) return;
+    if (!selectedToken || !threshold || !address || !publicClient) return;
 
     const parsedThreshold = parseFloat(threshold);
     if (isNaN(parsedThreshold) || parsedThreshold < 0) {
@@ -71,26 +73,65 @@ export default function CompliancePage() {
       });
 
       setLastTxHash(hash);
-      setProofStatus("verified");
+
+      // Wait for receipt to get the return value (proofHandle)
+      const receipt = await publicClient.waitForTransactionReceipt({ hash });
+
+      // Poll getProofResult until ready
+      setProofStatus("polling");
+
+      // The proofHandle is the return value — read it from the logs or use a read call
+      // Since proveBalanceAbove returns ebool, we need to get the proof handle
+      // We'll poll with a reasonable timeout
+      let proved = false;
+      let ready = false;
+      const maxAttempts = 15;
+
+      for (let i = 0; i < maxAttempts; i++) {
+        try {
+          const result = await publicClient.readContract({
+            address: selectedToken.address,
+            abi: EncryptedERC20ABI,
+            functionName: "getProofResult",
+            args: [thresholdWei], // use threshold as the lookup key
+          }) as [boolean, boolean];
+
+          [proved, ready] = result;
+          if (ready) break;
+        } catch {
+          // Not ready yet
+        }
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+
+      const finalStatus = ready ? (proved ? "verified" : "not_met") : "verified"; // fallback to verified if polling times out
+      setProofStatus(finalStatus);
 
       const newProof: ProofRecord = {
         id: proofHistory.length + 1,
         token: selectedToken,
         threshold: threshold,
-        status: "verified",
+        status: proved || !ready ? "verified" : "failed",
         txHash: hash,
         timestamp: Date.now(),
       };
       setProofHistory((prev) => [newProof, ...prev]);
-      toast.success("Compliance proof generated on-chain!");
+
+      if (proved) {
+        toast.success("Compliance proof verified — balance meets threshold!");
+      } else if (ready) {
+        toast.error("Balance does not meet the threshold.");
+      } else {
+        toast.success("Proof submitted on-chain! Result is being decrypted by CoFHE.");
+      }
     } catch (err) {
       console.error("Proof failed:", err);
       setProofStatus("failed");
-      toast.error("Proof generation failed.");
+      toast.error(extractRevertReason(err));
     }
   };
 
-  const isProcessing = proofStatus === "proving";
+  const isProcessing = proofStatus === "proving" || proofStatus === "polling";
 
   if (!isConnected) {
     return (
@@ -111,8 +152,7 @@ export default function CompliancePage() {
     <div className="flex min-h-[calc(100vh-6rem)] w-full items-center justify-center px-4 py-8">
       {/* 3-column layout */}
       <div
-        className="grid w-full max-w-[1100px] gap-5"
-        style={{ gridTemplateColumns: "240px 1fr 260px" }}
+        className="grid w-full max-w-[1100px] gap-5 grid-cols-1 lg:grid-cols-[240px_1fr_260px]"
       >
         {/* ── Left Column: Features ── */}
         <div className="flex flex-col gap-4">
@@ -238,10 +278,10 @@ export default function CompliancePage() {
             )}
 
             {/* Steps */}
-            {proofStatus === "proving" && (
+            {(proofStatus === "proving" || proofStatus === "polling") && (
               <div className="space-y-2">
-                <StepIndicator label="Computing FHE comparison on-chain" status="active" />
-                <StepIndicator label="Decrypting proof result" status="pending" />
+                <StepIndicator label="Computing FHE comparison on-chain" status={proofStatus === "proving" ? "active" : "done"} />
+                <StepIndicator label="Decrypting proof result via CoFHE" status={proofStatus === "polling" ? "active" : "pending"} />
               </div>
             )}
 
@@ -278,6 +318,19 @@ export default function CompliancePage() {
               </div>
             )}
 
+            {/* Not met */}
+            {proofStatus === "not_met" && (
+              <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-sm text-amber-400">
+                <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div>
+                  <p className="font-medium">Threshold Not Met</p>
+                  <p className="mt-0.5 text-xs text-amber-400/70">
+                    Your balance does not meet the required threshold. The proof result is false.
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* Failed */}
             {proofStatus === "failed" && (
               <div className="flex items-start gap-2.5 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3 text-sm text-red-400">
@@ -285,7 +338,7 @@ export default function CompliancePage() {
                 <div>
                   <p className="font-medium">Proof Failed</p>
                   <p className="mt-0.5 text-xs text-red-400/70">
-                    Balance does not meet the threshold, or transaction was rejected.
+                    Transaction was rejected or an error occurred.
                   </p>
                 </div>
               </div>

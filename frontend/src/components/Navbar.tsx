@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
-import { Shield, FlaskConical, Eye, EyeOff } from "lucide-react";
+import { Shield, FlaskConical, Eye, EyeOff, Menu, X } from "lucide-react";
 import { clsx } from "clsx";
 import { usePrivacyStore } from "@/stores/usePrivacyStore";
 
@@ -24,6 +24,7 @@ export function Navbar() {
   const pathname = usePathname();
   const { globalHidden, toggleGlobal } = usePrivacyStore();
   const [scrolled, setScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -31,6 +32,11 @@ export function Navbar() {
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  // Close mobile menu on route change
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
 
   return (
     <>
@@ -89,7 +95,7 @@ export function Navbar() {
               </span>
             </Link>
 
-            {/* Center nav links */}
+            {/* Center nav links (desktop) */}
             <nav className="hidden items-center gap-0.5 md:flex">
               {navLinks.map((link) => (
                 <Link
@@ -126,11 +132,64 @@ export function Navbar() {
                   <Eye className="h-4 w-4" />
                 )}
               </button>
-              <ConnectButton />
+
+              {/* Mobile hamburger button */}
+              <button
+                onClick={() => setMobileOpen((prev) => !prev)}
+                className="rounded-full p-2 text-slate-400 hover:bg-white/5 hover:text-white md:hidden"
+              >
+                {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
+
+              <div className="hidden sm:block">
+                <ConnectButton />
+              </div>
             </div>
           </div>
         </div>
       </header>
+
+      {/* Mobile slide-out menu */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-[60] md:hidden">
+          {/* Backdrop */}
+          <div
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            onClick={() => setMobileOpen(false)}
+          />
+          {/* Panel */}
+          <div className="absolute right-0 top-0 h-full w-72 border-l border-white/10 bg-surface-dark/95 p-6 shadow-2xl backdrop-blur-2xl">
+            <div className="mb-6 flex items-center justify-between">
+              <span className="text-sm font-semibold text-white">Menu</span>
+              <button
+                onClick={() => setMobileOpen(false)}
+                className="rounded-full p-1.5 text-slate-400 hover:bg-white/5 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <nav className="flex flex-col gap-1">
+              {navLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={clsx(
+                    "rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200",
+                    pathname === link.href
+                      ? "bg-white/10 text-white"
+                      : "text-slate-400 hover:bg-white/5 hover:text-white"
+                  )}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+            <div className="mt-6">
+              <ConnectButton />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Spacer so content doesn't hide behind the fixed navbar + banner */}
       <div className="h-24" />

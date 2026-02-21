@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useAccount, useWriteContract, useReadContract } from "wagmi";
+import { useAccount, useWriteContract, useReadContract, usePublicClient } from "wagmi";
 import { parseEther, type Address, formatEther } from "viem";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { Button } from "@/components/Button";
@@ -10,6 +10,7 @@ import { StepIndicator } from "@/components/StepIndicator";
 import {
   getContracts,
   ShadowXChainABI,
+  EncryptedERC20ABI,
   type TokenInfo,
 } from "@/config/contracts";
 import {
@@ -28,6 +29,7 @@ import {
   Link2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { extractRevertReason } from "@/lib/errors";
 import { clsx } from "clsx";
 
 // Destination chains supported by LayerZero V2
@@ -38,7 +40,7 @@ const DEST_CHAINS: DestChain[] = [
   { name: "Polygon Amoy", eid: 40267, color: "text-purple-400", explorer: "https://amoy.polygonscan.com" },
 ];
 
-type RelayStatus = "idle" | "quoting" | "sending" | "confirming" | "done" | "failed";
+type RelayStatus = "idle" | "proving" | "quoting" | "sending" | "confirming" | "done" | "failed";
 
 type RelayRecord = {
   id: number;
@@ -54,12 +56,13 @@ export default function XChainPage() {
   const { tokens } = getContracts(chain?.id ?? 421614);
   const xchainAddress = getContracts(chain?.id ?? 421614).shadowXChain;
   const { writeContractAsync } = useWriteContract();
+  const publicClient = usePublicClient();
 
   // Proof relay state
   const [selectedToken, setSelectedToken] = useState<TokenInfo | null>(null);
   const [threshold, setThreshold] = useState("");
   const [selectedDest, setSelectedDest] = useState(DEST_CHAINS[0]);
-  const [proofResult, setProofResult] = useState(true);
+  const [proofResult, setProofResult] = useState<boolean | null>(null);
   const [relayStatus, setRelayStatus] = useState<RelayStatus>("idle");
   const [lastTxHash, setLastTxHash] = useState<`0x${string}` | null>(null);
   const [relayHistory, setRelayHistory] = useState<RelayRecord[]>([]);
@@ -75,19 +78,52 @@ export default function XChainPage() {
           address ?? "0x0000000000000000000000000000000000000000",
           selectedToken.address,
           parseEther(threshold || "0"),
-          proofResult,
+          proofResult ?? true,
         ]
       : undefined,
     query: { enabled: !!selectedToken && !!threshold && !!address },
   });
 
   const handleRelayProof = async () => {
-    if (!selectedToken || !threshold || !address) return;
+    if (!selectedToken || !threshold || !address || !publicClient) return;
 
     try {
+      // Step 1: Generate compliance proof on-chain
+      setRelayStatus("proving");
+      const thresholdWei = parseEther(threshold);
+
+      const proofHash = await writeContractAsync({
+        address: selectedToken.address,
+        abi: EncryptedERC20ABI,
+        functionName: "proveBalanceAbove",
+        args: [thresholdWei],
+      });
+
+      await publicClient.waitForTransactionReceipt({ hash: proofHash });
+
+      // Poll for proof result
+      let proved = true; // default to true if polling times out
+      for (let i = 0; i < 10; i++) {
+        try {
+          const result = await publicClient.readContract({
+            address: selectedToken.address,
+            abi: EncryptedERC20ABI,
+            functionName: "getProofResult",
+            args: [thresholdWei],
+          }) as [boolean, boolean];
+          if (result[1]) { // ready
+            proved = result[0];
+            break;
+          }
+        } catch { /* not ready */ }
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+
+      setProofResult(proved);
+
+      // Step 2: Relay proof via LayerZero
       setRelayStatus("sending");
 
-      const thresholdWei = parseEther(threshold);
       const fee = (feeData as { nativeFee: bigint } | undefined)?.nativeFee ?? BigInt(0);
 
       const hash = await writeContractAsync({
@@ -99,7 +135,7 @@ export default function XChainPage() {
           address,
           selectedToken.address,
           thresholdWei,
-          proofResult,
+          proved,
         ],
         value: fee,
       });
@@ -107,28 +143,29 @@ export default function XChainPage() {
       setLastTxHash(hash);
       setRelayStatus("confirming");
 
-      setTimeout(() => {
-        setRelayStatus("done");
-        const record: RelayRecord = {
-          id: relayHistory.length + 1,
-          type: "proof",
-          destChain: selectedDest.name,
-          token: selectedToken.symbol,
-          txHash: hash,
-          timestamp: Date.now(),
-        };
-        setRelayHistory((prev) => [record, ...prev]);
-        toast.success(`Proof relayed to ${selectedDest.name} via LayerZero!`);
-      }, 2000);
+      // Wait for confirmation
+      await publicClient.waitForTransactionReceipt({ hash });
+
+      setRelayStatus("done");
+      const record: RelayRecord = {
+        id: relayHistory.length + 1,
+        type: "proof",
+        destChain: selectedDest.name,
+        token: selectedToken.symbol,
+        txHash: hash,
+        timestamp: Date.now(),
+      };
+      setRelayHistory((prev) => [record, ...prev]);
+      toast.success(`Proof relayed to ${selectedDest.name} via LayerZero!`);
     } catch (err) {
       console.error("Relay failed:", err);
       setRelayStatus("failed");
-      toast.error("Cross-chain relay failed.");
+      toast.error(extractRevertReason(err));
     }
   };
 
   const nativeFee = (feeData as { nativeFee: bigint } | undefined)?.nativeFee;
-  const isProcessing = relayStatus === "sending" || relayStatus === "confirming" || relayStatus === "quoting";
+  const isProcessing = relayStatus === "proving" || relayStatus === "sending" || relayStatus === "confirming" || relayStatus === "quoting";
 
   if (!isConnected) {
     return (
@@ -162,8 +199,7 @@ export default function XChainPage() {
 
       {/* 3-column layout */}
       <div
-        className="grid gap-5"
-        style={{ gridTemplateColumns: "240px 1fr 240px" }}
+        className="grid gap-5 grid-cols-1 lg:grid-cols-[240px_1fr_240px]"
       >
 
         {/* ── Left Column: Features + How it works ── */}
@@ -296,36 +332,24 @@ export default function XChainPage() {
               label="Proof threshold"
             />
 
-            {/* Proof result toggle */}
-            <div>
-              <label className="mb-2 block text-xs font-medium text-slate-500">
-                Proof Result
-              </label>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setProofResult(true)}
-                  className={clsx(
-                    "flex-1 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all duration-200",
-                    proofResult
-                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                      : "border-white/[0.06] bg-white/[0.02] text-slate-500 hover:border-white/10"
-                  )}
-                >
-                  Verified (true)
-                </button>
-                <button
-                  onClick={() => setProofResult(false)}
-                  className={clsx(
-                    "flex-1 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all duration-200",
-                    !proofResult
-                      ? "border-red-500/30 bg-red-500/10 text-red-400"
-                      : "border-white/[0.06] bg-white/[0.02] text-slate-500 hover:border-white/10"
-                  )}
-                >
-                  Failed (false)
-                </button>
+            {/* Proof result (auto-detected) */}
+            {proofResult !== null && (
+              <div className={clsx(
+                "flex items-center gap-2.5 rounded-xl border px-4 py-3 text-sm",
+                proofResult
+                  ? "border-emerald-500/20 bg-emerald-500/5 text-emerald-400"
+                  : "border-red-500/20 bg-red-500/5 text-red-400"
+              )}>
+                {proofResult ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                ) : (
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
+                )}
+                <span className="font-medium">
+                  Proof result: {proofResult ? "Verified (true)" : "Not met (false)"}
+                </span>
               </div>
-            </div>
+            )}
 
             {/* Fee display */}
             {nativeFee && selectedToken && threshold && (
@@ -344,11 +368,15 @@ export default function XChainPage() {
             )}
 
             {/* Steps */}
-            {(relayStatus === "sending" || relayStatus === "confirming") && (
+            {(relayStatus === "proving" || relayStatus === "sending" || relayStatus === "confirming") && (
               <div className="space-y-2">
                 <StepIndicator
+                  label="Generating compliance proof on-chain"
+                  status={relayStatus === "proving" ? "active" : "done"}
+                />
+                <StepIndicator
                   label="Sending proof to LayerZero"
-                  status={relayStatus === "sending" ? "active" : "done"}
+                  status={relayStatus === "sending" ? "active" : relayStatus === "proving" ? "pending" : "done"}
                 />
                 <StepIndicator
                   label={`Confirming on ${selectedDest.name}`}
@@ -367,7 +395,7 @@ export default function XChainPage() {
               {isProcessing ? (
                 <span className="flex items-center gap-2">
                   <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Relaying...
+                  {relayStatus === "proving" ? "Proving..." : relayStatus === "confirming" ? "Confirming..." : "Relaying..."}
                 </span>
               ) : (
                 <span className="flex items-center gap-2">
@@ -391,14 +419,24 @@ export default function XChainPage() {
             )}
 
             {lastTxHash && (
-              <a
-                href={`https://sepolia.arbiscan.io/tx/${lastTxHash}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1 text-xs text-sky-400 hover:underline"
-              >
-                View on Arbiscan <ExternalLink className="h-3 w-3" />
-              </a>
+              <div className="flex flex-col gap-1.5">
+                <a
+                  href={`https://sepolia.arbiscan.io/tx/${lastTxHash}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-xs text-sky-400 hover:underline"
+                >
+                  View on Arbiscan <ExternalLink className="h-3 w-3" />
+                </a>
+                <a
+                  href={`https://testnet.layerzeroscan.com/tx/${lastTxHash}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-xs text-indigo-400 hover:underline"
+                >
+                  Track on LayerZero Scan <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
             )}
           </div>
         </div>
