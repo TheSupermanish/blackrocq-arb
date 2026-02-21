@@ -178,7 +178,7 @@ export default function Home() {
           </div>
 
           {/* Trending tokens */}
-          <div className="mt-2 w-full overflow-hidden">
+          <div className="mt-8 w-full overflow-hidden">
             <div className="mb-3 flex justify-center text-xs font-semibold uppercase tracking-widest text-slate-500">
               Privacy tokens
             </div>
