@@ -27,12 +27,12 @@ contract SendProofToBase is Script {
         console.log("Threshold: 100e18");
 
         MessagingFee memory fee = ShadowXChain(XCHAIN).quoteProof(
-            BASE_EID, deployer, sUSDC, 100e18, true
+            BASE_EID, sUSDC, 100e18
         );
         console.log("LZ fee (wei):", fee.nativeFee);
 
         ShadowXChain(XCHAIN).sendProof{value: fee.nativeFee}(
-            BASE_EID, deployer, sUSDC, 100e18, true
+            BASE_EID, sUSDC, 100e18
         );
         console.log("Proof sent! Check LayerZero Scan for relay status.");
 

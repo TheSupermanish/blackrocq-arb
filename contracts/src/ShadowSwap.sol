@@ -103,8 +103,13 @@ contract ShadowSwap {
         euint128 validShares = FHE.select(hasShares, shares, FHE.asEuint128(0));
 
         // Calculate amounts to return: amountX = (shares * reserveX) / totalShares
-        euint128 amountA = FHE.div(FHE.mul(validShares, pool.reserveA), pool.totalShares);
-        euint128 amountB = FHE.div(FHE.mul(validShares, pool.reserveB), pool.totalShares);
+        // Scale down shares and totalShares by 1e12 before multiplying to prevent
+        // uint128 overflow (shares * reserve can exceed 2^128 with 18-decimal tokens)
+        euint128 SCALE_RL = FHE.asEuint128(1e12);
+        euint128 scaledShares = FHE.div(validShares, SCALE_RL);
+        euint128 scaledTotal = FHE.div(pool.totalShares, SCALE_RL);
+        euint128 amountA = FHE.div(FHE.mul(scaledShares, pool.reserveA), scaledTotal);
+        euint128 amountB = FHE.div(FHE.mul(scaledShares, pool.reserveB), scaledTotal);
 
         // Update reserves
         pool.reserveA = FHE.sub(pool.reserveA, amountA);
@@ -142,17 +147,23 @@ contract ShadowSwap {
         require(tokenIn == pool.tokenA || tokenIn == pool.tokenB, "Invalid token");
 
         euint128 amountIn = FHE.asEuint128(encAmountIn);
-
         bool isTokenA = tokenIn == pool.tokenA;
-        euint128 reserveIn = isTokenA ? pool.reserveA : pool.reserveB;
-        euint128 reserveOut = isTokenA ? pool.reserveB : pool.reserveA;
         address tokenOut = isTokenA ? pool.tokenB : pool.tokenA;
 
         // Constant product AMM with 0.3% fee
-        euint128 amountInWithFee = FHE.mul(amountIn, FHE.asEuint128(9970));
-        euint128 numerator = FHE.mul(amountInWithFee, reserveOut);
-        euint128 denominator = FHE.add(FHE.mul(reserveIn, FHE.asEuint128(10000)), amountInWithFee);
-        euint128 amountOut = FHE.div(numerator, denominator);
+        // amountOut = (amountIn * 9970 * reserveOut) / (reserveIn * 10000 + amountIn * 9970)
+        // Block-scoped to avoid stack-too-deep; scaled by 1e12 to prevent uint128 overflow
+        euint128 amountOut;
+        {
+            euint128 reserveIn = isTokenA ? pool.reserveA : pool.reserveB;
+            euint128 reserveOut = isTokenA ? pool.reserveB : pool.reserveA;
+            euint128 amtFee = FHE.mul(amountIn, FHE.asEuint128(9970));
+            euint128 denom = FHE.add(FHE.mul(reserveIn, FHE.asEuint128(10000)), amtFee);
+            amountOut = FHE.div(
+                FHE.mul(FHE.div(amtFee, FHE.asEuint128(1e12)), reserveOut),
+                FHE.div(denom, FHE.asEuint128(1e12))
+            );
+        }
 
         // Grant token contracts access to the handles
         FHE.allow(amountIn, tokenIn);
@@ -180,6 +191,39 @@ contract ShadowSwap {
         FHE.allowSender(amountOut);
 
         emit Swap(poolId, msg.sender, tokenIn);
+    }
+
+    /// @notice Seed a pool with liquidity by minting encrypted tokens directly.
+    /// Testnet-only helper — ShadowSwap must be an operator on both tokens.
+    function seedLiquidity(bytes32 poolId, uint128 amountA, uint128 amountB) external {
+        Pool storage pool = pools[poolId];
+        require(pool.initialized, "Pool not found");
+
+        euint128 encA = FHE.asEuint128(amountA);
+        euint128 encB = FHE.asEuint128(amountB);
+
+        // Mint tokens directly to pool (ShadowSwap is an authorized operator)
+        FHE.allow(encA, pool.tokenA);
+        FHE.allow(encB, pool.tokenB);
+        EncryptedERC20(pool.tokenA).handleMint(address(this), encA);
+        EncryptedERC20(pool.tokenB).handleMint(address(this), encB);
+
+        // Update reserves
+        pool.reserveA = FHE.add(pool.reserveA, encA);
+        FHE.allowThis(pool.reserveA);
+        pool.reserveB = FHE.add(pool.reserveB, encB);
+        FHE.allowThis(pool.reserveB);
+
+        // Update shares (shares = amountA for simplicity)
+        euint128 shares = encA;
+        pool.totalShares = FHE.add(pool.totalShares, shares);
+        FHE.allowThis(pool.totalShares);
+
+        lpShares[poolId][msg.sender] = FHE.add(lpShares[poolId][msg.sender], shares);
+        FHE.allowThis(lpShares[poolId][msg.sender]);
+        FHE.allow(lpShares[poolId][msg.sender], msg.sender);
+
+        emit LiquidityAdded(poolId, msg.sender);
     }
 
     function getReserves(bytes32 poolId) external view returns (euint128 reserveA, euint128 reserveB) {

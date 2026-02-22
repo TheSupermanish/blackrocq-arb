@@ -130,13 +130,13 @@ contract TestOnchain is Script {
         // ─── Test 9: ShadowXChain — Quote + Relay ───────────────
         console.log("--- Test 9: ShadowXChain Proof Relay ---");
         MessagingFee memory fee = ShadowXChain(XCHAIN).quoteProof(
-            ARB_EID, deployer, sUSDC, 100e18, true
+            ARB_EID, sUSDC, 100e18
         );
         console.log("LayerZero fee (wei):", fee.nativeFee);
         require(fee.nativeFee > 0, "Fee should be non-zero");
 
         ShadowXChain(XCHAIN).sendProof{value: fee.nativeFee}(
-            ARB_EID, deployer, sUSDC, 100e18, true
+            ARB_EID, sUSDC, 100e18
         );
         console.log("[PASS] Proof relayed via LayerZero");
         console.log("");

@@ -108,15 +108,22 @@ contract EncryptedERC20 is Ownable {
 
     // ─── Compliance Proofs ───────────────────────────────────────────
 
+    /// @notice Stored proof handles: user => threshold => ebool handle.
+    /// Allows trustless verification by third parties via getVerifiedProof().
+    mapping(address => mapping(uint256 => ebool)) private _proofHandles;
+
     /// @notice Prove balance >= threshold without revealing the actual balance.
     /// Returns encrypted boolean. Caller can decrypt to get on-chain proof.
-    /// Use case: institutional compliance — "prove you hold >$1M" without
-    /// exposing your position.
+    /// The proof is stored on-chain so third-party contracts can verify it
+    /// trustlessly via getVerifiedProof().
     /// @param threshold The plaintext threshold to prove against
     /// @return result Encrypted boolean: true if balance >= threshold
     function proveBalanceAbove(uint256 threshold) external returns (ebool) {
         euint128 encThreshold = FHE.asEuint128(threshold);
         ebool result = FHE.gte(_balances[msg.sender], encThreshold);
+
+        // Store for trustless third-party verification
+        _proofHandles[msg.sender][threshold] = result;
 
         FHE.allowSender(result);
         FHE.allowThis(result);
@@ -131,6 +138,18 @@ contract EncryptedERC20 is Ownable {
     /// @return ready Whether the decryption is complete
     function getProofResult(ebool proofHandle) external view returns (bool proved, bool ready) {
         return FHE.getDecryptResultSafe(proofHandle);
+    }
+
+    /// @notice Trustless proof verification — anyone can call this to check
+    /// if a user has proved their balance is above a threshold.
+    /// @param user The address that generated the proof
+    /// @param threshold The threshold that was proved against
+    /// @return proved Whether the balance meets the threshold
+    /// @return ready Whether the decryption is complete
+    function getVerifiedProof(address user, uint256 threshold) external view returns (bool proved, bool ready) {
+        ebool handle = _proofHandles[user][threshold];
+        require(ebool.unwrap(handle) != 0, "No proof exists");
+        return FHE.getDecryptResultSafe(handle);
     }
 
     function _mint(address to, euint128 amount) internal {

@@ -4,6 +4,7 @@ pragma solidity ^0.8.24;
 import {Script, console} from "forge-std/Script.sol";
 import {ShadowXChain} from "../src/ShadowXChain.sol";
 import {ShadowXChainReceiver} from "../src/ShadowXChainReceiver.sol";
+import {EncryptedERC20} from "../src/EncryptedERC20.sol";
 import {MessagingFee} from "@layerzerolabs/oapp-evm/contracts/oapp/OApp.sol";
 
 /// @notice Deploy fresh ShadowXChain on Arb Sepolia, wire peers with Base receiver,
@@ -42,21 +43,23 @@ contract DeployXChainFresh is Script {
         xchain.setPeer(BASE_EID, bytes32(uint256(uint160(BASE_RECEIVER))));
         console.log("Step 2: Arb peer set -> Base Receiver");
 
-        // Step 3: Quote fee for sending proof to Base Sepolia
-        MessagingFee memory fee = xchain.quoteProof(
-            BASE_EID, deployer, sUSDC, 100e18, true
-        );
-        console.log("Step 3: LZ fee quoted (wei):", fee.nativeFee);
+        // Step 3: Generate compliance proof on-chain first
+        EncryptedERC20(sUSDC).proveBalanceAbove(100e18);
+        console.log("Step 3: Compliance proof submitted");
 
-        // Step 4: Send proof from Arb → Base via LayerZero
+        // Step 4: Quote fee for sending proof to Base Sepolia
+        MessagingFee memory fee = xchain.quoteProof(
+            BASE_EID, sUSDC, 100e18
+        );
+        console.log("Step 4: LZ fee quoted (wei):", fee.nativeFee);
+
+        // Step 5: Send proof from Arb → Base via LayerZero (reads result trustlessly)
         xchain.sendProof{value: fee.nativeFee}(
             BASE_EID,    // destination: Base Sepolia
-            deployer,    // user
             sUSDC,       // token
-            100e18,      // threshold
-            true         // result: balance >= threshold
+            100e18       // threshold
         );
-        console.log("Step 4: Proof sent Arb --> Base Sepolia!");
+        console.log("Step 5: Proof sent Arb --> Base Sepolia!");
 
         vm.stopBroadcast();
 

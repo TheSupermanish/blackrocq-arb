@@ -14,7 +14,7 @@ contract SetPeersBase is Script {
     // Arbitrum Sepolia
     uint32 constant ARB_EID = 40231;
     // New ShadowXChain deployed with our key
-    address constant ARB_XCHAIN = 0xDA4026B0e64b234919dd8c868daab4C86010484A;
+    address constant ARB_XCHAIN = 0x872b4BbE1f499F1d164B5eAeDC092fa9DA41d36C;
 
     // Base Sepolia
     uint32 constant BASE_EID = 40245;

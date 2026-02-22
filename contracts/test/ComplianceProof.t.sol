@@ -91,4 +91,76 @@ contract ComplianceProofTest is Test, CoFheTest {
         assertHashValue(proofAlice, true);
         assertHashValue(proofBob, true);
     }
+
+    // ─── Trustless Verification (getVerifiedProof) ────────────────
+
+    function test_getVerifiedProofTrue() public {
+        _mintTokens(alice, 10_000e18);
+
+        vm.prank(alice);
+        sUSDC.proveBalanceAbove(5_000e18);
+
+        // Advance time for mock decryption to complete
+        vm.warp(block.timestamp + 11);
+
+        // Anyone can verify — trustless
+        (bool proved, bool ready) = sUSDC.getVerifiedProof(alice, 5_000e18);
+        assertTrue(ready, "Proof should be ready");
+        assertTrue(proved, "Proof should be true");
+    }
+
+    function test_getVerifiedProofFalse() public {
+        _mintTokens(alice, 1_000e18);
+
+        vm.prank(alice);
+        sUSDC.proveBalanceAbove(5_000e18);
+
+        vm.warp(block.timestamp + 11);
+
+        (bool proved, bool ready) = sUSDC.getVerifiedProof(alice, 5_000e18);
+        assertTrue(ready, "Proof should be ready");
+        assertFalse(proved, "Proof should be false");
+    }
+
+    function test_getVerifiedProof_revertsIfNoProof() public {
+        vm.expectRevert("No proof exists");
+        sUSDC.getVerifiedProof(alice, 1_000e18);
+    }
+
+    function test_getVerifiedProof_thirdPartyCanVerify() public {
+        _mintTokens(alice, 10_000e18);
+
+        vm.prank(alice);
+        sUSDC.proveBalanceAbove(5_000e18);
+
+        vm.warp(block.timestamp + 11);
+
+        // Bob (third party) can verify Alice's proof without knowing her balance
+        address bob = makeAddr("bob");
+        vm.prank(bob);
+        (bool proved, bool ready) = sUSDC.getVerifiedProof(alice, 5_000e18);
+        assertTrue(ready && proved, "Third party should verify proof");
+    }
+
+    function test_getVerifiedProof_overwritesPreviousProof() public {
+        _mintTokens(alice, 10_000e18);
+
+        // First proof: true (10k >= 5k)
+        vm.prank(alice);
+        sUSDC.proveBalanceAbove(5_000e18);
+
+        vm.warp(block.timestamp + 11);
+
+        (bool proved1,) = sUSDC.getVerifiedProof(alice, 5_000e18);
+        assertTrue(proved1);
+
+        // Second proof with different threshold: 10k < 20k = false
+        vm.prank(alice);
+        sUSDC.proveBalanceAbove(20_000e18);
+
+        vm.warp(block.timestamp + 11);
+
+        (bool proved2,) = sUSDC.getVerifiedProof(alice, 20_000e18);
+        assertFalse(proved2);
+    }
 }

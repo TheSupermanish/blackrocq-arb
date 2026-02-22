@@ -83,17 +83,17 @@ contract ShadowSwapTest is TestSetup {
     }
 
     function test_removeLiquidity() public {
-        // Use small values to avoid uint128 overflow in mul (shares * reserve)
-        _mintTokens(tokenA, alice, 1000);
-        _mintTokens(tokenB, alice, 2000);
+        // Use 18-decimal values (overflow is now handled via 1e12 scaling)
+        _mintTokens(tokenA, alice, 1000e18);
+        _mintTokens(tokenB, alice, 2000e18);
 
-        InEuint128 memory encA = createInEuint128(1000, alice);
-        InEuint128 memory encB = createInEuint128(2000, alice);
+        InEuint128 memory encA = createInEuint128(1000e18, alice);
+        InEuint128 memory encB = createInEuint128(2000e18, alice);
         vm.prank(alice);
         shadowSwap.addLiquidity(poolId, encA, encB);
 
-        // Alice removes all liquidity (shares == amountA == 1000)
-        InEuint128 memory encShares = createInEuint128(1000, alice);
+        // Alice removes all liquidity (shares == amountA == 1000e18)
+        InEuint128 memory encShares = createInEuint128(1000e18, alice);
         vm.prank(alice);
         shadowSwap.removeLiquidity(poolId, encShares);
 
