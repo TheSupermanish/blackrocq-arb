@@ -272,6 +272,29 @@
   },
   {
     "type": "function",
+    "name": "seedLiquidity",
+    "inputs": [
+      {
+        "name": "poolId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "amountA",
+        "type": "uint128",
+        "internalType": "uint128"
+      },
+      {
+        "name": "amountB",
+        "type": "uint128",
+        "internalType": "uint128"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "swap",
     "inputs": [
       {

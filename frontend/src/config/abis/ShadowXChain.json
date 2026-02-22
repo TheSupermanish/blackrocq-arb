@@ -283,11 +283,6 @@
         "internalType": "uint32"
       },
       {
-        "name": "_user",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
         "name": "_token",
         "type": "address",
         "internalType": "address"
@@ -296,11 +291,6 @@
         "name": "_threshold",
         "type": "uint256",
         "internalType": "uint256"
-      },
-      {
-        "name": "_result",
-        "type": "bool",
-        "internalType": "bool"
       }
     ],
     "outputs": [
@@ -392,11 +382,6 @@
         "internalType": "uint32"
       },
       {
-        "name": "_user",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
         "name": "_token",
         "type": "address",
         "internalType": "address"
@@ -405,11 +390,6 @@
         "name": "_threshold",
         "type": "uint256",
         "internalType": "uint256"
-      },
-      {
-        "name": "_result",
-        "type": "bool",
-        "internalType": "bool"
       }
     ],
     "outputs": [

@@ -10,18 +10,16 @@ import { clsx } from "clsx";
 import { usePrivacyStore } from "@/stores/usePrivacyStore";
 
 const primaryLinks = [
+  { href: "/dashboard", label: "Dashboard" },
   { href: "/shield", label: "Shield" },
   { href: "/swap", label: "Swap" },
   { href: "/earn", label: "Earn" },
-  { href: "/compliance", label: "Compliance" },
-  { href: "/xchain", label: "XChain" },
 ];
 
 const moreLinks = [
-  { href: "/dashboard", label: "Dashboard" },
   { href: "/transfer", label: "Transfer" },
   { href: "/pool", label: "Pool" },
-  { href: "/activity", label: "Activity" },
+  { href: "/xchain", label: "XChain" },
 ];
 
 const navLinks = [...primaryLinks, ...moreLinks];
@@ -77,7 +75,7 @@ export function Navbar() {
           <FlaskConical className="h-3.5 w-3.5" />
           <span>Arbitrum Sepolia Testnet - Real FHE-encrypted transactions via CoFHE</span>
         </div>
-        <div className="relative mx-auto w-full max-w-4xl">
+        <div className="relative mx-auto w-full max-w-6xl">
           {/* Pill background — fades in/out independently */}
           <div
             className={clsx(
@@ -92,7 +90,7 @@ export function Navbar() {
           <div
             className={clsx(
               "relative flex items-center justify-between gap-1 transition-all duration-700 ease-[cubic-bezier(0.25,0.46,0.45,0.94)]",
-              scrolled ? "px-5 py-2.5" : "px-4 py-4 sm:px-6"
+              scrolled ? "px-6 py-3.5" : "px-6 py-5 sm:px-10"
             )}
           >
             {/* Logo */}
@@ -104,19 +102,19 @@ export function Navbar() {
                 height={44}
                 className={clsx(
                   "rounded-lg transition-all duration-500",
-                  scrolled ? "h-9 w-9" : "h-11 w-11"
+                  scrolled ? "h-10 w-10" : "h-12 w-12"
                 )}
               />
             </Link>
 
             {/* Center nav links (desktop) */}
-            <nav className="hidden items-center gap-1 lg:flex">
+            <nav className="hidden items-center gap-2 lg:flex">
               {primaryLinks.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
                   className={clsx(
-                    "rounded-full px-3 py-1.5 text-[13px] font-medium transition-all duration-200",
+                    "rounded-full px-4 py-2 text-[15px] font-medium transition-all duration-200",
                     pathname === link.href
                       ? "bg-white/10 text-white"
                       : "text-slate-400 hover:bg-white/5 hover:text-white"
@@ -131,7 +129,7 @@ export function Navbar() {
                 <button
                   onClick={() => setMoreOpen((v) => !v)}
                   className={clsx(
-                    "rounded-full px-2.5 py-1.5 text-[13px] font-medium transition-all duration-200",
+                    "rounded-full px-3 py-2 text-sm font-medium transition-all duration-200",
                     moreOpen || moreLinks.some((l) => l.href === pathname)
                       ? "bg-white/10 text-white"
                       : "text-slate-400 hover:bg-white/5 hover:text-white"
@@ -239,7 +237,7 @@ export function Navbar() {
       )}
 
       {/* Spacer so content doesn't hide behind the fixed navbar + banner */}
-      <div className="h-24" />
+      <div className="h-32" />
     </>
   );
 }

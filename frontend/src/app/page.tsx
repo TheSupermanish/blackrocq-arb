@@ -103,35 +103,38 @@ export default function Home() {
               {/* Header */}
               <div className="mb-3 flex items-center justify-between px-1">
                 <div className="flex gap-4">
-                  <span className="cursor-pointer border-b-2 border-primary pb-1 font-semibold text-white">
-                    Swap
-                  </span>
-                  <span className="cursor-pointer pb-1 font-medium text-slate-500 transition-colors hover:text-white">
+                  <Link href="/swap" className="cursor-pointer border-b-2 border-primary pb-1 font-semibold text-white transition-colors">
+                    Secure Swap
+                  </Link>
+                  <Link href="/shield" className="cursor-pointer pb-1 font-medium text-slate-500 transition-colors hover:text-white">
                     Shield
-                  </span>
+                  </Link>
                 </div>
-                <button className="rounded-full p-2 text-slate-500 transition-colors hover:bg-white/5 hover:text-white">
+                <button onClick={() => router.push("/swap")} className="rounded-full p-2 text-slate-500 transition-colors hover:bg-white/5 hover:text-white">
                   <Settings className="h-5 w-5" />
                 </button>
               </div>
 
               {/* You pay */}
-              <div className="group rounded-2xl border border-transparent bg-surface-card/60 p-4 transition-all hover:border-white/5 focus-within:border-accent-blue/20 focus-within:bg-surface-input">
+              <div
+                onClick={() => router.push("/swap")}
+                className="group cursor-pointer rounded-2xl border border-transparent bg-surface-card/60 p-4 transition-all hover:border-white/5 hover:bg-surface-input"
+              >
                 <div className="mb-3 flex justify-between">
                   <label className="text-sm font-medium text-slate-400">You pay</label>
-                  <span className="cursor-pointer rounded-md border border-accent-blue/20 bg-accent-blue/10 px-2 py-0.5 text-xs font-semibold text-accent-blue transition-colors hover:bg-accent-blue/20">
+                  <span className="rounded-md border border-accent-blue/20 bg-accent-blue/10 px-2 py-0.5 text-xs font-semibold text-accent-blue transition-colors group-hover:bg-accent-blue/20">
                     Max
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-4xl font-medium text-slate-600">0</span>
-                  <button className="flex min-w-fit items-center gap-2 rounded-full border border-white/10 bg-black/40 py-1.5 pl-2 pr-3 transition-all hover:border-accent-blue/40 hover:bg-black/60">
+                  <div className="flex min-w-fit items-center gap-2 rounded-full border border-white/10 bg-black/40 py-1.5 pl-2 pr-3 transition-all group-hover:border-accent-blue/40 group-hover:bg-black/60">
                     <div className="flex h-6 w-6 items-center justify-center rounded-full bg-accent-blue/20 text-accent-blue">
                       <Shield className="h-3.5 w-3.5" />
                     </div>
                     <span className="text-lg font-semibold text-white">sETH</span>
                     <ArrowDown className="h-4 w-4 text-slate-400" />
-                  </button>
+                  </div>
                 </div>
                 <div className="mt-2 flex justify-between text-sm text-slate-500">
                   <span>$0.00</span>
@@ -140,18 +143,19 @@ export default function Home() {
               </div>
 
               {/* Arrow divider */}
-              <div className="relative z-10 -my-4 h-2">
-                <div className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2">
-                  <div className="rounded-xl border border-white/5 bg-surface-dark p-1.5">
-                    <button className="rounded-xl border border-white/5 bg-surface-card p-2 text-slate-400 shadow-lg transition-all hover:scale-110 hover:text-primary active:scale-95">
-                      <ArrowDown className="h-5 w-5" />
-                    </button>
-                  </div>
+              <div className="relative z-10 -my-2 flex justify-center">
+                <div className="rounded-xl border border-white/5 bg-surface-dark p-1.5">
+                  <button onClick={() => router.push("/swap")} className="rounded-xl border border-white/5 bg-surface-card p-2 text-slate-400 shadow-lg transition-all hover:scale-110 hover:text-primary active:scale-95">
+                    <ArrowDown className="h-5 w-5" />
+                  </button>
                 </div>
               </div>
 
               {/* You receive */}
-              <div className="group mt-1 rounded-2xl border border-transparent bg-surface-card/60 p-4 transition-all hover:border-white/5 focus-within:border-primary/20 focus-within:bg-surface-input">
+              <div
+                onClick={() => router.push("/swap")}
+                className="group mt-1 cursor-pointer rounded-2xl border border-transparent bg-surface-card/60 p-4 transition-all hover:border-white/5 hover:bg-surface-input"
+              >
                 <div className="mb-3 flex justify-between">
                   <label className="text-sm font-medium text-slate-400">You receive</label>
                 </div>
@@ -162,6 +166,7 @@ export default function Home() {
                   </div>
                   <Link
                     href="/swap"
+                    onClick={(e) => e.stopPropagation()}
                     className="flex min-w-fit items-center gap-2 rounded-full border border-transparent bg-btn-gradient py-1.5 pl-3 pr-2 text-white shadow-neon transition-all hover:opacity-90"
                   >
                     <span className="text-lg font-semibold">Select token</span>

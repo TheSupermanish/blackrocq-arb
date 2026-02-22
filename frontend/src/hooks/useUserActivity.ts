@@ -1,63 +1,27 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
-import { useAccount } from "wagmi";
-import { getContracts, type TokenInfo } from "@/config/contracts";
-import { fetchUserActivity } from "@/lib/api";
+import { useActivityStore, type LocalActivity } from "@/stores/useActivityStore";
 import type { ActivityItem } from "@/types/activity";
 
-const POLL_INTERVAL_MS = 10_000;
-
 export function useUserActivity() {
-  const { address, chain } = useAccount();
-  const { tokens } = getContracts(chain?.id ?? 421614);
+  const { activities } = useActivityStore();
 
-  const [activities, setActivities] = useState<ActivityItem[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
+  // Convert local activities to the ActivityItem format the dashboard expects
+  const items: ActivityItem[] = activities.map((a: LocalActivity) => ({
+    id: a.id,
+    type: a.type,
+    txHash: a.txHash as `0x${string}`,
+    blockNumber: BigInt(0),
+    tokenSymbol: a.tokenSymbol,
+    counterparty: a.counterparty as `0x${string}` | undefined,
+    amount: a.amount ? BigInt(a.amount) : undefined,
+    transferId: a.transferId ? BigInt(a.transferId) : undefined,
+  }));
 
-  const tokenMap = new Map<string, string>(
-    tokens.map((t: TokenInfo) => [t.address.toLowerCase(), t.symbol])
-  );
-
-  const fetchActivity = useCallback(async () => {
-    if (!address) return;
-
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const { items } = await fetchUserActivity(address);
-
-      // Add tokenSymbol from local token map
-      const enriched = items.map((item) => ({
-        ...item,
-        tokenSymbol: item.token
-          ? tokenMap.get(item.token.toLowerCase()) ?? "???"
-          : undefined,
-      }));
-
-      setActivities(enriched);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err : new Error("Failed to fetch activity")
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [address, tokens]);
-
-  // Initial fetch
-  useEffect(() => {
-    fetchActivity();
-  }, [fetchActivity]);
-
-  // Auto-polling every 10s
-  useEffect(() => {
-    if (!address) return;
-    const interval = setInterval(fetchActivity, POLL_INTERVAL_MS);
-    return () => clearInterval(interval);
-  }, [address, fetchActivity]);
-
-  return { activities, isLoading, error, refetch: fetchActivity };
+  return {
+    activities: items,
+    isLoading: false,
+    error: null,
+    refetch: () => {},
+  };
 }

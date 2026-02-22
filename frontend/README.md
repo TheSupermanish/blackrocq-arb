@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Blackrocq Frontend
 
-## Getting Started
+Next.js application for the Blackrocq privacy DeFi platform. Connects to FHE-encrypted smart contracts on Arbitrum Sepolia.
 
-First, run the development server:
+## Stack
+
+- **Next.js 15** (App Router) + **React 19**
+- **TailwindCSS v4** (CSS-based config)
+- **wagmi v2** + **RainbowKit** (wallet connection)
+- **cofhejs** (FHE encrypt/decrypt in browser)
+- **@tanstack/react-query** (server state)
+- **zustand** (client state)
+- **sonner** (toasts), **lucide-react** (icons)
+
+## Pages
+
+| Route | Page | Description |
+|-------|------|-------------|
+| `/` | Landing | Hero section with protocol stats |
+| `/dashboard` | Dashboard | Encrypted balance cards, eye icon to reveal, mock token faucet |
+| `/shield` | Shield/Unshield | Convert public tokens to/from encrypted tokens |
+| `/swap` | Swap | Encrypted constant-product AMM |
+| `/transfer` | Transfer | Create/claim private P2P transfers |
+| `/pool` | Pool | Add/remove liquidity to encrypted pools |
+| `/earn` | Earn | Deposit into yield vaults, claim encrypted yield |
+| `/compliance` | Compliance | Prove balance exceeds threshold via FHE |
+| `/xchain` | Cross-Chain | Relay credit tier to Base/OP/Polygon via LayerZero |
+| `/activity` | Activity | Transaction history with filters |
+
+## Development
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+# Dev server (port 9991)
 pnpm dev
-# or
-bun dev
+
+# Typecheck (preferred over full build)
+pnpm tsc --noEmit
+
+# Production build
+pnpm build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Or from the repo root:
+```bash
+pnpm run dev:frontend
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Key Architecture
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Providers (`src/providers/`)
+- **Web3Provider** — wagmi + RainbowKit, loaded with `dynamic({ ssr: false })` to avoid WalletConnect indexedDB SSR errors
+- **DemoProvider** — Simulates contract interactions when deployed addresses are zero (demo mode)
 
-## Learn More
+### Hooks (`src/hooks/`)
+- `useEncryptedBalance` — Read encrypted balance handle via wagmi
+- `useSwap`, `useTransfer`, `usePool` — Contract interaction hooks
+- `useCofhe` — Initialize cofhejs SDK for FHE operations
+- `useProtocolStats` — Query protocol stats from indexer
+- `useUserActivity` — Fetch activity feed
 
-To learn more about Next.js, take a look at the following resources:
+### Config (`src/config/`)
+- `contracts.ts` — Contract addresses, ABIs, token lists per chain
+- `wagmi.ts` — RainbowKit config for Arbitrum Sepolia
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### FHE Integration
+1. Initialize cofhejs with viem client
+2. Create FHE permit (user signs a message)
+3. Encrypt: `cofhejs.encrypt([Encryptable.uint128(amount)])` before sending to contracts
+4. Decrypt: `cofhejs.unseal(handle)` to reveal encrypted values client-side
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Theme
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Dark theme using CSS custom properties in `globals.css`. Purple accent (`--color-accent`).

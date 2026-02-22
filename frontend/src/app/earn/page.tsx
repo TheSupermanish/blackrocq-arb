@@ -32,31 +32,32 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { extractRevertReason } from "@/lib/errors";
+import { useActivityStore } from "@/stores/useActivityStore";
 import { clsx } from "clsx";
 
 type TxStep = "idle" | "encrypting" | "depositing" | "withdrawing" | "claiming" | "done";
 
 const VAULT_STYLE: Record<string, { color: string; gradientFrom: string; gradientTo: string; iconBg: string; borderColor: string; glowColor: string; letter: string }> = {
   sETH: {
-    color: "text-blue-400", letter: "E",
-    gradientFrom: "from-blue-500/20", gradientTo: "to-blue-600/5",
-    iconBg: "bg-blue-500/15 text-blue-400 ring-blue-500/30",
-    borderColor: "border-blue-500/20 hover:border-blue-500/40",
-    glowColor: "group-hover:shadow-[0_0_40px_-5px_rgba(59,130,246,0.3)]",
+    color: "text-zinc-300", letter: "E",
+    gradientFrom: "from-zinc-800/20", gradientTo: "to-zinc-900/5",
+    iconBg: "bg-zinc-800 text-zinc-300 ring-zinc-700",
+    borderColor: "border-zinc-700 hover:border-zinc-600",
+    glowColor: "",
   },
   sUSDC: {
-    color: "text-emerald-400", letter: "U",
-    gradientFrom: "from-emerald-500/20", gradientTo: "to-emerald-600/5",
-    iconBg: "bg-emerald-500/15 text-emerald-400 ring-emerald-500/30",
-    borderColor: "border-emerald-500/20 hover:border-emerald-500/40",
-    glowColor: "group-hover:shadow-[0_0_40px_-5px_rgba(16,185,129,0.3)]",
+    color: "text-zinc-300", letter: "U",
+    gradientFrom: "from-zinc-800/20", gradientTo: "to-zinc-900/5",
+    iconBg: "bg-zinc-800 text-zinc-300 ring-zinc-700",
+    borderColor: "border-zinc-700 hover:border-zinc-600",
+    glowColor: "",
   },
   sBTC: {
-    color: "text-amber-400", letter: "B",
-    gradientFrom: "from-amber-500/20", gradientTo: "to-amber-600/5",
-    iconBg: "bg-amber-500/15 text-amber-400 ring-amber-500/30",
-    borderColor: "border-amber-500/20 hover:border-amber-500/40",
-    glowColor: "group-hover:shadow-[0_0_40px_-5px_rgba(245,158,11,0.3)]",
+    color: "text-zinc-300", letter: "B",
+    gradientFrom: "from-zinc-800/20", gradientTo: "to-zinc-900/5",
+    iconBg: "bg-zinc-800 text-zinc-300 ring-zinc-700",
+    borderColor: "border-zinc-700 hover:border-zinc-600",
+    glowColor: "",
   },
 };
 
@@ -72,6 +73,7 @@ function ActionPanel({ selectedToken }: { selectedToken: TokenInfo | null }) {
   const publicClient = usePublicClient();
   const { writeContractAsync } = useWriteContract();
   const { isInitialized, encrypt128 } = useCofhe();
+  const { addActivity } = useActivityStore();
 
   const [tab, setTab] = useState<"deposit" | "withdraw">("deposit");
   const [amount, setAmount] = useState("");
@@ -113,14 +115,23 @@ function ActionPanel({ selectedToken }: { selectedToken: TokenInfo | null }) {
       const encrypted = await encrypt128(amountWei);
 
       setTxStep("depositing");
+      const gasEstimate = await publicClient!.estimateContractGas({
+        address: shadowYieldVault,
+        abi: ShadowYieldVaultABI,
+        functionName: "deposit",
+        args: [selectedToken.address, encrypted],
+        account: address,
+      });
       const hash = await writeContractAsync({
         address: shadowYieldVault,
         abi: ShadowYieldVaultABI,
         functionName: "deposit",
         args: [selectedToken.address, encrypted],
+        gas: gasEstimate * BigInt(150) / BigInt(100),
       });
 
       setLastTxHash(hash);
+      addActivity({ type: "yield_deposited", txHash: hash, tokenSymbol: selectedToken.symbol });
       setTxStep("done");
       toast.success(`Deposited ${amount} ${selectedToken.symbol} into yield vault!`);
       setAmount("");
@@ -142,6 +153,7 @@ function ActionPanel({ selectedToken }: { selectedToken: TokenInfo | null }) {
         args: [selectedToken.address],
       });
       setLastTxHash(hash);
+      addActivity({ type: "yield_withdrawn", txHash: hash, tokenSymbol: selectedToken.symbol });
       setTxStep("done");
       toast.success(`Withdrawn ${selectedToken.symbol} + yield!`);
     } catch (err) {
@@ -162,6 +174,7 @@ function ActionPanel({ selectedToken }: { selectedToken: TokenInfo | null }) {
         args: [selectedToken.address],
       });
       setLastTxHash(hash);
+      addActivity({ type: "yield_claimed", txHash: hash, tokenSymbol: selectedToken.symbol });
       setTxStep("done");
       toast.success(`Claimed ${selectedToken.symbol} yield!`);
     } catch (err) {
@@ -176,7 +189,7 @@ function ActionPanel({ selectedToken }: { selectedToken: TokenInfo | null }) {
   if (!selectedToken || !cfg) {
     return (
       <div className="flex h-full flex-col items-center justify-center py-16 text-center">
-        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/5 bg-white/[0.02]">
+        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-zinc-800/60 bg-zinc-900/50">
           <ArrowDownToLine className="h-7 w-7 text-slate-600" />
         </div>
         <p className="text-sm font-medium text-slate-500">Select a vault to get started</p>
@@ -188,12 +201,12 @@ function ActionPanel({ selectedToken }: { selectedToken: TokenInfo | null }) {
   return (
     <div className="flex flex-col gap-5">
       {/* Tab switcher */}
-      <div className="flex rounded-xl bg-white/[0.03] p-1">
+      <div className="flex rounded-xl bg-zinc-900/50 p-1">
         <button
           onClick={() => { setTab("deposit"); setTxStep("idle"); }}
           className={clsx(
             "flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium transition-all duration-300",
-            tab === "deposit" ? "bg-white/10 text-white shadow-sm" : "text-slate-500 hover:text-slate-300"
+            tab === "deposit" ? "bg-zinc-800 text-white shadow-sm" : "text-slate-500 hover:text-slate-300"
           )}
         >
           <ArrowDownToLine className="h-3.5 w-3.5" />
@@ -203,7 +216,7 @@ function ActionPanel({ selectedToken }: { selectedToken: TokenInfo | null }) {
           onClick={() => { setTab("withdraw"); setTxStep("idle"); }}
           className={clsx(
             "flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium transition-all duration-300",
-            tab === "withdraw" ? "bg-white/10 text-white shadow-sm" : "text-slate-500 hover:text-slate-300"
+            tab === "withdraw" ? "bg-zinc-800 text-white shadow-sm" : "text-slate-500 hover:text-slate-300"
           )}
         >
           <ArrowUpFromLine className="h-3.5 w-3.5" />
@@ -214,7 +227,7 @@ function ActionPanel({ selectedToken }: { selectedToken: TokenInfo | null }) {
       {tab === "deposit" ? (
         <>
           {/* Amount input */}
-          <div className="rounded-xl border border-white/5 bg-white/[0.02] p-4 transition-all focus-within:border-white/10">
+          <div className="rounded-xl border border-zinc-800/60 bg-zinc-900/50 p-4 transition-all focus-within:border-zinc-800">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-slate-500">Amount</span>
               <span className="flex items-center gap-1 text-xs text-slate-500">
@@ -247,7 +260,7 @@ function ActionPanel({ selectedToken }: { selectedToken: TokenInfo | null }) {
           </div>
 
           {/* Yield preview */}
-          <div className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.02] px-4 py-3">
+          <div className="flex items-center justify-between rounded-xl border border-zinc-800/60 bg-zinc-900/50 px-4 py-3">
             <span className="text-xs text-slate-500">Estimated yield</span>
             <span className={clsx("text-sm font-semibold", cfg.color)}>
               {apyLabel} APY
@@ -288,7 +301,7 @@ function ActionPanel({ selectedToken }: { selectedToken: TokenInfo | null }) {
       ) : (
         <>
           {/* Withdraw status */}
-          <div className="rounded-xl border border-white/5 bg-white/[0.02] p-4">
+          <div className="rounded-xl border border-zinc-800/60 bg-zinc-900/50 p-4">
             <span className="text-xs text-slate-500">Position</span>
             <p className="mt-1 text-sm font-medium">
               {hasPosition ? (
@@ -346,7 +359,7 @@ function ActionPanel({ selectedToken }: { selectedToken: TokenInfo | null }) {
           href={`https://sepolia.arbiscan.io/tx/${lastTxHash}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1 text-xs text-primary hover:underline"
+          className="flex items-center gap-1 text-xs text-zinc-400 hover:underline"
         >
           View transaction <ExternalLink className="h-3 w-3" />
         </a>
@@ -368,7 +381,7 @@ export default function EarnPage() {
   if (!isConnected) {
     return (
       <div className="flex min-h-[calc(100vh-6rem)] flex-col items-center justify-center gap-6">
-        <div className="mb-2 flex h-20 w-20 items-center justify-center rounded-3xl border border-white/5 bg-white/[0.02]">
+        <div className="mb-2 flex h-20 w-20 items-center justify-center rounded-2xl border border-zinc-800/60 bg-zinc-900/50">
           <TrendingUp className="h-9 w-9 text-slate-600" />
         </div>
         <h1 className="text-2xl font-bold text-white">Private Yield Vaults</h1>
@@ -383,16 +396,16 @@ export default function EarnPage() {
   return (
     <div className="flex min-h-[calc(100vh-6rem)] w-full flex-col items-center justify-center py-8">
       <div className="w-full max-w-[520px] space-y-4">
-        <div className="rounded-2xl border border-white/10 bg-surface-dark/80 p-6 shadow-card ring-1 ring-white/5 backdrop-blur-2xl">
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6  ring-0 ">
           {/* Title */}
           <div className="mb-5 flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 ring-1 ring-emerald-500/20">
-              <TrendingUp className="h-4 w-4 text-emerald-400" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-800 ring-1 ring-zinc-700">
+              <TrendingUp className="h-4 w-4 text-zinc-400" />
             </div>
             <h2 className="flex-1 text-base font-semibold text-white">Yield Vaults</h2>
             <button
               onClick={() => setInfoOpen(true)}
-              className="rounded-full p-1.5 text-slate-500 transition-colors hover:bg-white/5 hover:text-white"
+              className="rounded-full p-1.5 text-slate-500 transition-colors hover:bg-zinc-800/50 hover:text-white"
               title="How do yield vaults work?"
             >
               <Info className="h-4 w-4" />
@@ -426,15 +439,15 @@ export default function EarnPage() {
       {infoOpen && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/70 "
             onClick={() => setInfoOpen(false)}
           />
-          <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-surface-dark/95 p-6 shadow-2xl backdrop-blur-2xl">
+          <div className="relative w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-950 p-6 shadow-xl ">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-sm font-semibold text-white">How Yield Vaults Work</h3>
               <button
                 onClick={() => setInfoOpen(false)}
-                className="rounded-full p-1.5 text-slate-400 hover:bg-white/5 hover:text-white"
+                className="rounded-full p-1.5 text-slate-400 hover:bg-zinc-800/50 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -442,27 +455,27 @@ export default function EarnPage() {
 
             <div className="space-y-3">
               <div className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[10px] font-bold text-emerald-400 ring-1 ring-emerald-500/20">1</span>
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-[10px] font-bold text-zinc-400 ring-1 ring-zinc-700">1</span>
                 <p className="text-xs leading-relaxed text-slate-400">
                   <span className="font-medium text-slate-200">Deposit encrypted tokens</span> — Your deposit amount is FHE-encrypted. Nobody can see how much you deposited.
                 </p>
               </div>
               <div className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[10px] font-bold text-emerald-400 ring-1 ring-emerald-500/20">2</span>
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-[10px] font-bold text-zinc-400 ring-1 ring-zinc-700">2</span>
                 <p className="text-xs leading-relaxed text-slate-400">
                   <span className="font-medium text-slate-200">Earn yield privately</span> — Yield accrues per-second on encrypted balances. APY rates are set per token.
                 </p>
               </div>
               <div className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-[10px] font-bold text-emerald-400 ring-1 ring-emerald-500/20">3</span>
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-[10px] font-bold text-zinc-400 ring-1 ring-zinc-700">3</span>
                 <p className="text-xs leading-relaxed text-slate-400">
                   <span className="font-medium text-slate-200">Claim or withdraw anytime</span> — Claim yield without touching principal, or withdraw everything at once.
                 </p>
               </div>
             </div>
 
-            <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-3">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+            <div className="mt-5 flex items-start gap-3 rounded-xl border border-zinc-800/60 bg-zinc-900/50 p-3">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
               <p className="text-xs leading-relaxed text-slate-400">
                 <span className="font-medium text-slate-200">All positions are FHE-encrypted.</span>{" "}
                 Deposit amounts, vault balances, and earned yield are invisible on-chain.
@@ -508,8 +521,8 @@ function VaultPill({
       className={clsx(
         "group flex-1 rounded-xl border p-3 text-center transition-all duration-200",
         isSelected
-          ? clsx(cfg.borderColor.replace("hover:", ""), "bg-white/[0.04] shadow-card")
-          : "border-white/[0.06] bg-white/[0.02] hover:border-white/10"
+          ? clsx(cfg.borderColor.replace("hover:", ""), "bg-zinc-900 ")
+          : "border-zinc-800/80 bg-zinc-900/50 hover:border-zinc-800"
       )}
     >
       <div className={clsx(

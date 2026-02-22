@@ -22,7 +22,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${inter.variable} font-sans antialiased selection:bg-primary selection:text-white`}
+        className={`${inter.variable} font-sans antialiased selection:bg-zinc-700 selection:text-white`}
       >
         <ClientProviders>{children}</ClientProviders>
       </body>

@@ -14,6 +14,7 @@ import { Button } from "@/components/Button";
 import { AmountInput } from "@/components/AmountInput";
 import { StepIndicator } from "@/components/StepIndicator";
 import { TabGroup } from "@/components/TabGroup";
+import { TokenSelect } from "@/components/TokenSelect";
 import {
   getContracts,
   MockERC20ABI,
@@ -33,6 +34,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { extractRevertReason } from "@/lib/errors";
+import { useActivityStore } from "@/stores/useActivityStore";
 
 type TxStep = "idle" | "approving" | "shielding" | "unshielding" | "done";
 
@@ -46,6 +48,7 @@ function ShieldTab() {
   const { mockTokens, tokens, shadowVault } = getContracts(chain?.id ?? 421614);
   const publicClient = usePublicClient();
   const { writeContractAsync } = useWriteContract();
+  const { addActivity } = useActivityStore();
 
   const [selectedMock, setSelectedMock] = useState<MockTokenInfo | null>(null);
   const [amount, setAmount] = useState("");
@@ -109,6 +112,7 @@ function ShieldTab() {
       });
 
       setLastTxHash(hash);
+      addActivity({ type: "shielded", txHash: hash, tokenSymbol: encToken.symbol, amount: amountWei.toString() });
       setTxStep("done");
       toast.success(
         `Shielded ${amount} ${selectedMock.symbol} into ${encToken.symbol}!`
@@ -125,32 +129,16 @@ function ShieldTab() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <label className="mb-2 block text-xs font-medium text-muted">
-          Token to shield
-        </label>
-        <select
-          value={selectedMock?.symbol ?? ""}
-          onChange={(e) => {
-            const token = mockTokens.find((t) => t.symbol === e.target.value);
-            if (token) {
-              setSelectedMock(token);
-              setTxStep("idle");
-              setLastTxHash(null);
-            }
-          }}
-          className="w-full rounded-2xl border border-white/10 bg-surface-card/60 px-4 py-3 text-sm text-foreground outline-none transition-all hover:border-white/15 focus:border-accent-cyan/20"
-        >
-          <option value="" disabled>
-            Select token
-          </option>
-          {mockTokens.map((token) => (
-            <option key={token.symbol} value={token.symbol}>
-              {token.symbol} - {token.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      <TokenSelect
+        tokens={mockTokens}
+        selected={selectedMock}
+        onChange={(token) => {
+          setSelectedMock(token as MockTokenInfo);
+          setTxStep("idle");
+          setLastTxHash(null);
+        }}
+        label="Token to shield"
+      />
 
       <AmountInput
         value={amount}
@@ -163,7 +151,7 @@ function ShieldTab() {
       />
 
       {selectedMock && (
-        <div className="flex items-center justify-between text-xs text-muted">
+        <div className="flex items-center justify-between text-xs text-zinc-500">
           <span>
             Balance:{" "}
             {mockBalance !== undefined
@@ -222,7 +210,7 @@ function ShieldTab() {
       </Button>
 
       {txStep === "done" && encToken && (
-        <div className="flex items-start gap-2 rounded-2xl border border-success/20 bg-success/5 p-3 text-sm text-success">
+        <div className="flex items-start gap-2 rounded-2xl border border-emerald-900/30 bg-emerald-950/20 p-3 text-sm text-emerald-400">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             You now have encrypted {encToken.symbol}. Go swap privately!
@@ -235,7 +223,7 @@ function ShieldTab() {
           href={`https://sepolia.arbiscan.io/tx/${lastTxHash}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1 text-xs text-primary hover:underline"
+          className="flex items-center gap-1 text-xs text-zinc-400 hover:underline"
         >
           Tx: {lastTxHash.slice(0, 14)}...
           <ExternalLink className="h-3 w-3" />
@@ -250,6 +238,7 @@ function UnshieldTab() {
   const { tokens, mockTokens, shadowVault } = getContracts(chain?.id ?? 421614);
   const publicClient = usePublicClient();
   const { writeContractAsync } = useWriteContract();
+  const { addActivity } = useActivityStore();
 
   const [selectedToken, setSelectedToken] = useState<TokenInfo | null>(null);
   const [amount, setAmount] = useState("");
@@ -293,6 +282,7 @@ function UnshieldTab() {
       });
 
       setLastTxHash(hash);
+      addActivity({ type: "unshielded", txHash: hash, tokenSymbol: selectedToken.symbol, amount: amountWei.toString() });
       setTxStep("done");
       toast.success(
         `Unshielded! Received ${amount} ${mockToken?.symbol ?? "tokens"}`
@@ -309,32 +299,16 @@ function UnshieldTab() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <label className="mb-2 block text-xs font-medium text-muted">
-          Encrypted token to unshield
-        </label>
-        <select
-          value={selectedToken?.symbol ?? ""}
-          onChange={(e) => {
-            const token = tokens.find((t) => t.symbol === e.target.value);
-            if (token) {
-              setSelectedToken(token);
-              setTxStep("idle");
-              setLastTxHash(null);
-            }
-          }}
-          className="w-full rounded-2xl border border-white/10 bg-surface-card/60 px-4 py-3 text-sm text-foreground outline-none transition-all hover:border-white/15 focus:border-accent-cyan/20"
-        >
-          <option value="" disabled>
-            Select encrypted token
-          </option>
-          {tokens.map((token) => (
-            <option key={token.symbol} value={token.symbol}>
-              {token.symbol} - {token.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      <TokenSelect
+        tokens={tokens}
+        selected={selectedToken}
+        onChange={(token) => {
+          setSelectedToken(token);
+          setTxStep("idle");
+          setLastTxHash(null);
+        }}
+        label="Encrypted token to unshield"
+      />
 
       <AmountInput
         value={amount}
@@ -347,7 +321,7 @@ function UnshieldTab() {
       />
 
       {selectedToken && (
-        <div className="flex items-center justify-between text-xs text-muted">
+        <div className="flex items-center justify-between text-xs text-zinc-500">
           <span className="flex items-center gap-1">
             {isUnsealing ? (
               <>
@@ -415,7 +389,7 @@ function UnshieldTab() {
       </Button>
 
       {txStep === "done" && mockToken && (
-        <div className="flex items-start gap-2 rounded-2xl border border-success/20 bg-success/5 p-3 text-sm text-success">
+        <div className="flex items-start gap-2 rounded-2xl border border-emerald-900/30 bg-emerald-950/20 p-3 text-sm text-emerald-400">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             Received {mockToken.symbol} in your wallet.
@@ -428,7 +402,7 @@ function UnshieldTab() {
           href={`https://sepolia.arbiscan.io/tx/${lastTxHash}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1 text-xs text-primary hover:underline"
+          className="flex items-center gap-1 text-xs text-zinc-400 hover:underline"
         >
           Tx: {lastTxHash.slice(0, 14)}...
           <ExternalLink className="h-3 w-3" />
@@ -446,7 +420,7 @@ export default function ShieldPage() {
     return (
       <div className="flex min-h-[calc(100vh-6rem)] flex-col items-center justify-center gap-6">
         <h1 className="text-3xl font-bold">Connect to Shield</h1>
-        <p className="text-muted">
+        <p className="text-zinc-500">
           Connect your wallet to Arbitrum Sepolia to shield and unshield tokens.
         </p>
         <ConnectButton />
@@ -464,7 +438,7 @@ export default function ShieldPage() {
           onChange={(key) => setTab(key as "shield" | "unshield")}
         />
 
-        <p className="mt-5 mb-6 text-sm text-muted">
+        <p className="mt-5 mb-6 text-sm text-zinc-500">
           {tab === "shield"
             ? "Deposit regular tokens to get encrypted private tokens."
             : "Burn encrypted tokens to withdraw regular tokens."}

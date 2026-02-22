@@ -8,7 +8,7 @@ export function FheStatus() {
 
   if (isInitializing) {
     return (
-      <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-surface-dark/80 px-4 py-3 text-xs text-muted backdrop-blur-2xl">
+      <div className="flex items-center gap-2 rounded-xl border border-zinc-800/80 bg-zinc-950 px-4 py-3 text-xs text-zinc-500">
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
         <span>Initializing FHE encryption...</span>
       </div>
@@ -17,7 +17,7 @@ export function FheStatus() {
 
   if (error) {
     return (
-      <div className="flex items-center gap-2 rounded-2xl border border-orange-500/20 bg-orange-500/5 px-4 py-3 text-xs text-orange-400 backdrop-blur-2xl">
+      <div className="flex items-center gap-2 rounded-xl border border-amber-900/30 bg-amber-950/20 px-4 py-3 text-xs text-amber-400">
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
         <span>FHE init failed: {error}</span>
       </div>
@@ -26,7 +26,7 @@ export function FheStatus() {
 
   if (isInitialized) {
     return (
-      <div className="flex items-center gap-2 rounded-2xl border border-success/20 bg-success/5 px-4 py-3 text-xs text-success backdrop-blur-2xl">
+      <div className="flex items-center gap-2 rounded-xl border border-emerald-900/30 bg-emerald-950/20 px-4 py-3 text-xs text-emerald-400">
         <Shield className="h-3.5 w-3.5" />
         <span>CoFHE encryption ready</span>
       </div>

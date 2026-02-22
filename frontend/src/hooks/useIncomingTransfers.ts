@@ -1,33 +1,71 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import { useAccount } from "wagmi";
-import { getContracts, type TokenInfo } from "@/config/contracts";
-import { fetchIncomingTransfers, type IncomingTransfer } from "@/lib/api";
+import { useAccount, usePublicClient } from "wagmi";
+import { getContracts, ShadowTransferABI, type TokenInfo } from "@/config/contracts";
+import type { Address } from "viem";
 
-export type { IncomingTransfer };
+export type IncomingTransfer = {
+  transferId: bigint;
+  sender: Address;
+  token: Address;
+  tokenSymbol: string;
+  claimed: boolean;
+  reverted: boolean;
+};
 
 export function useIncomingTransfers() {
   const { address, chain } = useAccount();
-  const { tokens } = getContracts(chain?.id ?? 421614);
+  const publicClient = usePublicClient();
+  const { tokens, mockTokens, shadowTransfer } = getContracts(chain?.id ?? 421614);
 
   const [transfers, setTransfers] = useState<IncomingTransfer[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
   const tokenMap = new Map<string, string>(
-    tokens.map((t: TokenInfo) => [t.address.toLowerCase(), t.symbol])
+    [...tokens, ...mockTokens].map((t: TokenInfo) => [t.address.toLowerCase(), t.symbol])
   );
 
   const fetchTransfers = useCallback(async () => {
-    if (!address) return;
+    if (!address || !publicClient) return;
 
     setIsLoading(true);
     setError(null);
 
     try {
-      const data = await fetchIncomingTransfers(address, tokenMap);
-      setTransfers(data);
+      const count = await publicClient.readContract({
+        address: shadowTransfer,
+        abi: ShadowTransferABI,
+        functionName: "transferCount",
+      }) as bigint;
+
+      const results: IncomingTransfer[] = [];
+
+      // Read all transfers and filter for ones where receiver matches
+      for (let i = BigInt(0); i < count; i++) {
+        const transfer = await publicClient.readContract({
+          address: shadowTransfer,
+          abi: ShadowTransferABI,
+          functionName: "getTransfer",
+          args: [i],
+        }) as [Address, Address, Address, boolean, boolean]; // sender, receiver, token, claimed, reverted
+
+        const [sender, receiver, token, claimed, reverted] = transfer;
+
+        if (receiver.toLowerCase() === address.toLowerCase()) {
+          results.push({
+            transferId: i,
+            sender,
+            token,
+            tokenSymbol: tokenMap.get(token.toLowerCase()) ?? "???",
+            claimed,
+            reverted,
+          });
+        }
+      }
+
+      setTransfers(results.reverse()); // newest first
     } catch (err) {
       setError(
         err instanceof Error ? err : new Error("Failed to fetch transfers")
@@ -35,7 +73,7 @@ export function useIncomingTransfers() {
     } finally {
       setIsLoading(false);
     }
-  }, [address, tokens]);
+  }, [address, publicClient, shadowTransfer, tokens]);
 
   useEffect(() => {
     fetchTransfers();

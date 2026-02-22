@@ -11,7 +11,11 @@ export function extractRevertReason(err: unknown): string {
   if (raw.includes("User denied") || raw.includes("user denied"))
     return "Transaction denied by wallet.";
   if (raw.includes("insufficient funds"))
-    return "Insufficient ETH for gas fees.";
+    return "Insufficient ETH for gas fees. Try increasing your gas limit.";
+  if (raw.includes("gas") && (raw.includes("exceed") || raw.includes("limit") || raw.includes("too low") || raw.includes("required")))
+    return "Gas estimation failed. Try increasing gas limit or adding more ETH.";
+  if (raw.includes("intrinsic gas too low"))
+    return "Gas too low. Try increasing the gas limit.";
 
   // Common contract errors
   if (raw.includes("Not authorized operator"))
@@ -41,6 +45,16 @@ export function extractRevertReason(err: unknown): string {
   if (raw.includes("Pool exists") || raw.includes("Pool already exists"))
     return "This pool already exists.";
 
+  // SealedOrderBook (Trade)
+  if (raw.includes("Same token"))
+    return "Cannot create an order with the same token on both sides.";
+  if (raw.includes("Order not active"))
+    return "This order is no longer active.";
+  if (raw.includes("Not order maker"))
+    return "Only the order maker can cancel this order.";
+  if (raw.includes("Cannot fill own order"))
+    return "You cannot fill your own order.";
+
   // ShadowVault (Shield)
   if (raw.includes("Token not registered"))
     return "This token pair is not registered in the vault.";
@@ -49,12 +63,19 @@ export function extractRevertReason(err: unknown): string {
   if (raw.includes("No position"))
     return "No active deposit found for this token.";
 
-  // Generic revert — last resort before raw message
-  if (raw.includes("reverted"))
-    return "Transaction would fail. Check your encrypted balance and try again.";
+  // Generic revert — show raw reason so user can debug
+  if (raw.includes("reverted")) {
+    // Try to extract the specific revert reason
+    const reasonMatch = raw.match(/reason:\s*(.+?)(?:\n|$)/i)
+      ?? raw.match(/reverted with reason string '(.+?)'/i)
+      ?? raw.match(/error=\{[^}]*"message":"(.+?)"/i);
+    const reason = reasonMatch?.[1]?.trim();
+    if (reason) return `Transaction reverted: ${reason}`;
+    return `Transaction reverted. Raw: ${raw.length > 200 ? raw.slice(0, 200) + "..." : raw}`;
+  }
 
   // Truncate overly long messages (e.g. raw ABI blobs)
-  if (raw.length > 150) return raw.slice(0, 147) + "...";
+  if (raw.length > 200) return raw.slice(0, 200) + "...";
 
   return raw;
 }

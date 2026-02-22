@@ -9,10 +9,8 @@ import {
 } from "wagmi";
 import { parseEther, formatEther, encodePacked, keccak256, type Address } from "viem";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
-import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { TokenSelect } from "@/components/TokenSelect";
-import { AmountInput } from "@/components/AmountInput";
 import { StepIndicator } from "@/components/StepIndicator";
 import {
   getContracts,
@@ -24,6 +22,7 @@ import { useEncryptedBalance } from "@/hooks/useEncryptedBalance";
 import { ArrowDown, Lock, ExternalLink, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { extractRevertReason } from "@/lib/errors";
+import { useActivityStore } from "@/stores/useActivityStore";
 
 function getPoolId(tokenA: Address, tokenB: Address): `0x${string}` {
   const [t0, t1] =
@@ -48,6 +47,7 @@ export default function SwapPage() {
   const [lastTxHash, setLastTxHash] = useState<`0x${string}` | null>(null);
 
   const { writeContractAsync } = useWriteContract();
+  const { addActivity } = useActivityStore();
 
   const { balance: tokenInBalance, isUnsealing: balanceUnsealing } = useEncryptedBalance(tokenIn?.address);
 
@@ -79,7 +79,7 @@ export default function SwapPage() {
       setTxStep("submitting");
       const poolId = getPoolId(tokenIn.address, tokenOut.address);
 
-      await publicClient.simulateContract({
+      const gasEstimate = await publicClient.estimateContractGas({
         address: shadowSwap,
         abi: ShadowSwapABI,
         functionName: "swap",
@@ -92,6 +92,7 @@ export default function SwapPage() {
         abi: ShadowSwapABI,
         functionName: "swap",
         args: [poolId, tokenIn.address, encrypted],
+        gas: gasEstimate * BigInt(150) / BigInt(100),
       });
 
       setLastTxHash(hash);
@@ -101,6 +102,7 @@ export default function SwapPage() {
         `Swap submitted! Tx: ${hash.slice(0, 10)}...${hash.slice(-8)}`
       );
 
+      addActivity({ type: "swap", txHash: hash, tokenSymbol: tokenIn.symbol });
       setTxStep("done");
       setAmountIn("");
     } catch (err) {
@@ -118,9 +120,9 @@ export default function SwapPage() {
 
   if (!isConnected) {
     return (
-      <div className="flex min-h-[calc(100vh-6rem)] flex-col items-center justify-center gap-6">
-        <h1 className="text-3xl font-bold">Connect to Swap</h1>
-        <p className="text-muted">
+      <div className="flex min-h-[calc(100vh-6rem)] flex-col items-center justify-center gap-4">
+        <h1 className="text-2xl font-semibold text-white">Connect to Swap</h1>
+        <p className="text-sm text-slate-500">
           Connect your wallet to Arbitrum Sepolia to start swapping.
         </p>
         <ConnectButton />
@@ -130,17 +132,29 @@ export default function SwapPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-6rem)] w-full flex-col items-center justify-center py-8">
-      <div className="w-full max-w-[480px] space-y-4">
-      <Card className="p-8">
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-xl font-bold">Secure Swap</h2>
-          <span className="text-xs text-muted">Encrypted AMM</span>
-        </div>
+      <div className="w-full max-w-[440px] space-y-3">
+      <div className="relative rounded-[2rem] border border-white/10 bg-surface-dark/80 p-2 shadow-card backdrop-blur-2xl ring-1 ring-white/5">
+        <div className="flex flex-col gap-1 p-4">
+          {/* Header */}
+          <div className="mb-3 flex items-center justify-between px-1">
+            <h2 className="text-base font-semibold text-white">Secure Swap</h2>
+            <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-xs font-medium text-slate-400">Encrypted AMM</span>
+          </div>
 
-        <div className="flex flex-col gap-2">
           {/* You pay */}
-          <div className="rounded-2xl bg-surface-card/60 p-4 transition-all hover:bg-surface-card/80">
-            <p className="mb-2 text-xs font-medium text-muted">You pay</p>
+          <div className="group rounded-2xl border border-transparent bg-surface-card/60 p-4 transition-all hover:border-white/5 hover:bg-surface-input">
+            <div className="mb-3 flex justify-between">
+              <label className="text-sm font-medium text-slate-400">You pay</label>
+              {tokenIn && tokenInBalance !== null && !balanceUnsealing && (
+                <button
+                  type="button"
+                  onClick={() => setAmountIn(formatEther(tokenInBalance))}
+                  className="rounded-md border border-accent-blue/20 bg-accent-blue/10 px-2 py-0.5 text-xs font-semibold text-accent-blue transition-colors hover:bg-accent-blue/20"
+                >
+                  Max
+                </button>
+              )}
+            </div>
             <div className="flex items-center justify-between gap-3">
               <input
                 type="text"
@@ -153,8 +167,8 @@ export default function SwapPage() {
                     setTxStep("idle");
                   }
                 }}
-                placeholder="0.0"
-                className="w-0 flex-1 bg-transparent text-3xl font-medium text-foreground outline-none placeholder:text-muted/40"
+                placeholder="0"
+                className="w-0 flex-1 bg-transparent text-4xl font-medium text-white outline-none placeholder:text-slate-600"
               />
               <TokenSelect
                 tokens={tokens}
@@ -168,11 +182,11 @@ export default function SwapPage() {
               />
             </div>
             {tokenIn && (
-              <div className="mt-3 flex items-center gap-2 text-xs text-muted">
+              <div className="mt-2 flex items-center gap-2 text-sm text-slate-500">
                 {balanceUnsealing ? (
                   <>
                     <Lock className="h-3 w-3 animate-pulse" />
-                    <span>Decrypting balance...</span>
+                    <span>Decrypting...</span>
                   </>
                 ) : tokenInBalance !== null ? (
                   <span>Balance: {parseFloat(formatEther(tokenInBalance)).toLocaleString(undefined, { maximumFractionDigits: 4 })}</span>
@@ -188,18 +202,22 @@ export default function SwapPage() {
 
           {/* Arrow divider */}
           <div className="relative z-10 -my-2 flex justify-center">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-surface-dark ring-2 ring-background">
-              <ArrowDown className="h-4 w-4 text-muted" />
+            <div className="rounded-xl border border-white/5 bg-surface-dark p-1.5">
+              <div className="rounded-xl border border-white/5 bg-surface-card p-2 text-slate-400 shadow-lg transition-all hover:scale-110 hover:text-primary active:scale-95">
+                <ArrowDown className="h-5 w-5" />
+              </div>
             </div>
           </div>
 
           {/* You receive */}
-          <div className="rounded-2xl bg-surface-card/60 p-4 transition-all hover:bg-surface-card/80">
-            <p className="mb-2 text-xs font-medium text-muted">You receive</p>
+          <div className="group rounded-2xl border border-transparent bg-surface-card/60 p-4 transition-all hover:border-white/5 hover:bg-surface-input">
+            <div className="mb-3">
+              <label className="text-sm font-medium text-slate-400">You receive</label>
+            </div>
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-muted/40">
+              <div className="flex items-center gap-2 text-slate-600">
                 <Lock className="h-5 w-5" />
-                <span className="text-3xl font-medium">Encrypted</span>
+                <span className="text-4xl font-medium">Encrypted</span>
               </div>
               <TokenSelect
                 tokens={availableTokensOut}
@@ -213,9 +231,8 @@ export default function SwapPage() {
           </div>
         </div>
 
-        {/* Step indicators */}
         {txStep !== "idle" && (
-          <div className="mt-5 space-y-2">
+          <div className="mx-4 mb-2 space-y-2">
             <StepIndicator
               label="Encrypting amount with FHE"
               status={txStep === "encrypting" ? "active" : "done"}
@@ -231,7 +248,7 @@ export default function SwapPage() {
               }
             />
             <StepIndicator
-              label="Waiting for block confirmation"
+              label="Waiting for confirmation"
               status={
                 txStep === "confirming"
                   ? "active"
@@ -244,44 +261,45 @@ export default function SwapPage() {
         )}
 
         {noPool && (
-          <div className="mt-4 flex items-start gap-2 rounded-2xl border border-yellow-500/20 bg-yellow-500/5 p-3 text-sm text-yellow-400">
+          <div className="mx-4 mb-2 flex items-start gap-2 rounded-xl border border-amber-900/30 bg-amber-950/20 p-3 text-sm text-amber-400">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>No liquidity pool exists for this pair. Create one on the Pool page first.</span>
+            <span>No liquidity pool exists for this pair.</span>
           </div>
         )}
 
-        <Button
-          className="mt-6 w-full"
-          size="lg"
-          onClick={handleSwap}
-          disabled={!tokenIn || !tokenOut || !amountIn || isProcessing || noPool}
-        >
-          {isProcessing ? (
-            <span className="flex items-center gap-2">
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-              {txStep === "encrypting" && "Encrypting..."}
-              {txStep === "submitting" && "Confirm in wallet..."}
-              {txStep === "confirming" && "Confirming..."}
-            </span>
-          ) : noPool ? (
-            "No Pool Exists"
-          ) : (
-            "Swap (Encrypted)"
-          )}
-        </Button>
+        <div className="px-4 pb-4">
+          <Button
+            className="w-full"
+            size="lg"
+            onClick={handleSwap}
+            disabled={!tokenIn || !tokenOut || !amountIn || isProcessing || noPool}
+          >
+            {isProcessing ? (
+              <span className="flex items-center gap-2">
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-600 border-t-transparent" />
+                {txStep === "encrypting" && "Encrypting..."}
+                {txStep === "submitting" && "Confirm in wallet..."}
+                {txStep === "confirming" && "Confirming..."}
+              </span>
+            ) : noPool ? (
+              "No Pool Exists"
+            ) : (
+              "Swap"
+            )}
+          </Button>
 
-        <p className="mt-4 text-center text-xs text-muted">
-          0.3% swap fee. Encrypted amounts prevent MEV.
-        </p>
-      </Card>
+          <p className="mt-3 text-center text-xs text-slate-600">
+            0.3% fee. Encrypted amounts prevent MEV.
+          </p>
+        </div>
+      </div>
 
-      {/* Last transaction */}
       {lastTxHash && (
-        <Card>
+        <div className="rounded-[2rem] border border-white/10 bg-surface-dark/80 p-6 shadow-card backdrop-blur-2xl ring-1 ring-white/5">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-success">Transaction Confirmed</p>
-              <p className="font-mono text-xs text-muted">
+              <p className="text-sm font-medium text-emerald-400">Confirmed</p>
+              <p className="font-mono text-xs text-slate-600">
                 {lastTxHash.slice(0, 18)}...{lastTxHash.slice(-12)}
               </p>
             </div>
@@ -289,13 +307,13 @@ export default function SwapPage() {
               href={`https://sepolia.arbiscan.io/tx/${lastTxHash}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1 text-sm text-primary hover:underline"
+              className="flex items-center gap-1 text-sm text-slate-400 hover:text-white"
             >
               View
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </div>
-        </Card>
+        </div>
       )}
       </div>
     </div>

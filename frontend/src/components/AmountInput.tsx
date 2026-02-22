@@ -16,9 +16,9 @@ export function AmountInput({
   disabled,
 }: AmountInputProps) {
   return (
-    <div className="rounded-2xl border border-transparent bg-surface-card/60 p-4 transition-all hover:border-white/5 focus-within:border-accent-cyan/20">
+    <div className="rounded-xl border border-zinc-800/80 bg-zinc-950 p-4 transition-colors focus-within:border-zinc-700">
       {label && (
-        <label className="mb-2 block text-xs font-medium text-muted">
+        <label className="mb-2 block text-xs font-medium text-zinc-500">
           {label}
         </label>
       )}
@@ -34,7 +34,7 @@ export function AmountInput({
         }}
         placeholder={placeholder}
         disabled={disabled}
-        className="w-full bg-transparent text-4xl font-medium text-foreground outline-none placeholder:text-muted/40 disabled:opacity-50"
+        className="w-full bg-transparent text-3xl font-medium text-white outline-none placeholder:text-zinc-700 disabled:opacity-50"
       />
     </div>
   );

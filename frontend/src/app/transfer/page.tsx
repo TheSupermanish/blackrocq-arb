@@ -19,6 +19,7 @@ import { useCofhe } from "@/hooks/useCofhe";
 import { Send, Download, Lock, ExternalLink, CheckCircle2, RefreshCw, Inbox, AlertTriangle, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { extractRevertReason } from "@/lib/errors";
+import { useActivityStore } from "@/stores/useActivityStore";
 import { useIncomingTransfers, type IncomingTransfer } from "@/hooks/useIncomingTransfers";
 import { useOutgoingTransfers, type OutgoingTransfer } from "@/hooks/useOutgoingTransfers";
 
@@ -36,6 +37,7 @@ export default function TransferPage() {
   const { writeContractAsync } = useWriteContract();
   const publicClient = usePublicClient();
 
+  const { addActivity } = useActivityStore();
   const [tab, setTab] = useState<"send" | "claim">("send");
   const [selectedToken, setSelectedToken] = useState<TokenInfo | null>(null);
   const [receiver, setReceiver] = useState("");
@@ -77,7 +79,7 @@ export default function TransferPage() {
       const encrypted = await encrypt128(amountWei);
 
       setTxStep("submitting");
-      await publicClient.simulateContract({
+      const gasEstimate = await publicClient.estimateContractGas({
         address: shadowTransfer,
         abi: ShadowTransferABI,
         functionName: "createTransfer",
@@ -89,6 +91,7 @@ export default function TransferPage() {
         abi: ShadowTransferABI,
         functionName: "createTransfer",
         args: [receiver as Address, selectedToken.address, encrypted],
+        gas: gasEstimate * BigInt(150) / BigInt(100),
       });
 
       setLastTxHash(hash);
@@ -96,6 +99,7 @@ export default function TransferPage() {
       setTxStep("confirming");
       await publicClient.waitForTransactionReceipt({ hash });
 
+      addActivity({ type: "transfer_sent", txHash: hash, tokenSymbol: selectedToken.symbol, counterparty: receiver });
       setTxStep("done");
       toast.success("Transfer created! The receiver can claim it from their Claim tab.");
       setAmount("");
@@ -126,6 +130,7 @@ export default function TransferPage() {
       });
 
       setLastTxHash(hash);
+      addActivity({ type: "transfer_claimed", txHash: hash, transferId: id.toString() });
       setTxStep("done");
       toast.success(`Transfer #${id} claimed! Tx: ${hash.slice(0, 10)}...`);
       refetchTransfers();
@@ -154,6 +159,7 @@ export default function TransferPage() {
       });
 
       setLastTxHash(hash);
+      addActivity({ type: "transfer_reverted", txHash: hash, transferId: id.toString() });
       setTxStep("done");
       toast.success(`Transfer #${id} reverted! Tokens returned to your balance.`);
       refetchOutgoing();
@@ -180,7 +186,7 @@ export default function TransferPage() {
       <div className="w-full max-w-[480px] space-y-4">
       <Card className="p-8">
         <h2 className="mb-2 text-xl font-bold">Secure Transfer</h2>
-        <p className="mb-6 text-sm text-muted">
+        <p className="mb-6 text-sm text-zinc-500">
           Send tokens privately via encrypted escrow on-chain.
         </p>
 
@@ -205,7 +211,7 @@ export default function TransferPage() {
                 label="Token"
               />
               <div>
-                <label className="mb-2 block text-xs font-medium text-muted">
+                <label className="mb-2 block text-xs font-medium text-zinc-500">
                   Receiver Address
                 </label>
                 <input
@@ -213,7 +219,7 @@ export default function TransferPage() {
                   value={receiver}
                   onChange={(e) => setReceiver(e.target.value)}
                   placeholder="0x..."
-                  className="w-full rounded-2xl border border-white/10 bg-surface-card/60 px-4 py-3 text-sm text-foreground outline-none transition-all placeholder:text-muted/40 hover:border-white/15 focus:border-accent-cyan/20"
+                  className="w-full rounded-2xl border border-zinc-800 bg-zinc-900 px-4 py-3 text-sm text-zinc-300 outline-none transition-all placeholder:text-zinc-500/40 hover:border-zinc-700 focus:border-zinc-800"
                 />
               </div>
               <AmountInput
@@ -230,7 +236,7 @@ export default function TransferPage() {
                 </div>
               )}
 
-              <div className="flex items-center gap-2 rounded-2xl bg-surface-card/40 p-3 text-xs text-muted">
+              <div className="flex items-center gap-2 rounded-2xl bg-zinc-900/60 p-3 text-xs text-zinc-500">
                 <Lock className="h-3.5 w-3.5 shrink-0" />
                 <span>Amount is FHE-encrypted. Only sender and receiver can decrypt.</span>
               </div>
@@ -256,7 +262,7 @@ export default function TransferPage() {
               <div className="mt-2">
                 <div className="flex items-center gap-3 mb-3">
                   <div className="h-px flex-1 bg-white/5" />
-                  <span className="text-xs text-muted">sent transfers</span>
+                  <span className="text-xs text-zinc-500">sent transfers</span>
                   <div className="h-px flex-1 bg-white/5" />
                 </div>
                 <div className="mb-2 flex items-center justify-between">
@@ -264,7 +270,7 @@ export default function TransferPage() {
                   <button
                     onClick={() => refetchOutgoing()}
                     disabled={outgoingLoading}
-                    className="rounded-full p-1.5 text-muted transition-colors hover:text-foreground hover:bg-white/5"
+                    className="rounded-full p-1.5 text-zinc-500 transition-colors hover:text-zinc-300 hover:bg-zinc-800/50"
                   >
                     <RefreshCw className={`h-4 w-4 ${outgoingLoading ? "animate-spin" : ""}`} />
                   </button>
@@ -275,17 +281,17 @@ export default function TransferPage() {
                     {[0, 1].map((i) => (
                       <div
                         key={i}
-                        className="h-12 animate-pulse rounded-2xl bg-surface-card/40"
+                        className="h-12 animate-pulse rounded-2xl bg-zinc-900/60"
                       />
                     ))}
                   </div>
                 ) : outgoingError ? (
-                  <div className="flex items-start gap-2 rounded-2xl border border-error/20 bg-error/5 p-3 text-sm text-error">
+                  <div className="flex items-start gap-2 rounded-2xl border border-red-900/30 bg-red-950/20 p-3 text-sm text-red-400">
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>Failed to load sent transfers. Try refreshing.</span>
                   </div>
                 ) : outgoingTransfers.length === 0 ? (
-                  <div className="flex flex-col items-center gap-2 rounded-2xl border border-white/5 py-6 text-muted">
+                  <div className="flex flex-col items-center gap-2 rounded-2xl border border-zinc-800/60 py-6 text-zinc-500">
                     <Send className="h-8 w-8" />
                     <p className="text-sm">No sent transfers yet</p>
                   </div>
@@ -311,7 +317,7 @@ export default function TransferPage() {
                   <button
                     onClick={() => refetchTransfers()}
                     disabled={transfersLoading}
-                    className="rounded-full p-1.5 text-muted transition-colors hover:text-foreground hover:bg-white/5"
+                    className="rounded-full p-1.5 text-zinc-500 transition-colors hover:text-zinc-300 hover:bg-zinc-800/50"
                   >
                     <RefreshCw className={`h-4 w-4 ${transfersLoading ? "animate-spin" : ""}`} />
                   </button>
@@ -322,17 +328,17 @@ export default function TransferPage() {
                     {[0, 1, 2].map((i) => (
                       <div
                         key={i}
-                        className="h-12 animate-pulse rounded-2xl bg-surface-card/40"
+                        className="h-12 animate-pulse rounded-2xl bg-zinc-900/60"
                       />
                     ))}
                   </div>
                 ) : transfersError ? (
-                  <div className="flex items-start gap-2 rounded-2xl border border-error/20 bg-error/5 p-3 text-sm text-error">
+                  <div className="flex items-start gap-2 rounded-2xl border border-red-900/30 bg-red-950/20 p-3 text-sm text-red-400">
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>Failed to load incoming transfers. Try refreshing.</span>
                   </div>
                 ) : incomingTransfers.length === 0 ? (
-                  <div className="flex flex-col items-center gap-2 rounded-2xl border border-white/5 py-6 text-muted">
+                  <div className="flex flex-col items-center gap-2 rounded-2xl border border-zinc-800/60 py-6 text-zinc-500">
                     <Inbox className="h-8 w-8" />
                     <p className="text-sm">No incoming transfers found</p>
                   </div>
@@ -359,8 +365,8 @@ export default function TransferPage() {
         <Card>
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-success">Transaction Confirmed</p>
-              <p className="font-mono text-xs text-muted">
+              <p className="text-sm font-medium text-emerald-400">Transaction Confirmed</p>
+              <p className="font-mono text-xs text-zinc-500">
                 {lastTxHash.slice(0, 18)}...{lastTxHash.slice(-12)}
               </p>
             </div>
@@ -368,7 +374,7 @@ export default function TransferPage() {
               href={`https://sepolia.arbiscan.io/tx/${lastTxHash}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1 text-sm text-primary hover:underline"
+              className="flex items-center gap-1 text-sm text-zinc-400 hover:underline"
             >
               View
               <ExternalLink className="h-3.5 w-3.5" />
@@ -391,9 +397,9 @@ function TransferRow({
   disabled: boolean;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-white/5 bg-surface-card/40 px-4 py-3 transition-all hover:border-white/10">
+    <div className="flex items-center gap-3 rounded-2xl border border-zinc-800/60 bg-zinc-900/60 px-4 py-3 transition-all hover:border-zinc-800">
       <span className="text-sm font-medium">#{transfer.transferId.toString()}</span>
-      <span className="text-xs text-muted">
+      <span className="text-xs text-zinc-500">
         from {transfer.sender.slice(0, 6)}...{transfer.sender.slice(-4)}
       </span>
       <span className="rounded-full bg-white/5 px-2.5 py-0.5 text-xs font-medium">
@@ -401,12 +407,12 @@ function TransferRow({
       </span>
       <div className="flex-1" />
       {transfer.reverted ? (
-        <span className="flex items-center gap-1 text-xs text-muted">
+        <span className="flex items-center gap-1 text-xs text-zinc-500">
           <Undo2 className="h-3.5 w-3.5" />
           Reverted
         </span>
       ) : transfer.claimed ? (
-        <span className="flex items-center gap-1 text-xs text-success">
+        <span className="flex items-center gap-1 text-xs text-emerald-400">
           <CheckCircle2 className="h-3.5 w-3.5" />
           Claimed
         </span>
@@ -414,7 +420,7 @@ function TransferRow({
         <button
           onClick={() => onClaim(transfer.transferId)}
           disabled={disabled}
-          className="rounded-xl bg-btn-gradient px-3 py-1.5 text-xs font-medium text-white shadow-neon/50 transition-all hover:scale-[1.02] disabled:opacity-50"
+          className="rounded-xl bg-white px-3 py-1.5 text-xs font-medium text-black transition-all hover:bg-zinc-200 disabled:opacity-50"
         >
           Claim
         </button>
@@ -433,9 +439,9 @@ function OutgoingTransferRow({
   disabled: boolean;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-white/5 bg-surface-card/40 px-4 py-3 transition-all hover:border-white/10">
+    <div className="flex items-center gap-3 rounded-2xl border border-zinc-800/60 bg-zinc-900/60 px-4 py-3 transition-all hover:border-zinc-800">
       <span className="text-sm font-medium">#{transfer.transferId.toString()}</span>
-      <span className="text-xs text-muted">
+      <span className="text-xs text-zinc-500">
         to {transfer.receiver.slice(0, 6)}...{transfer.receiver.slice(-4)}
       </span>
       <span className="rounded-full bg-white/5 px-2.5 py-0.5 text-xs font-medium">
@@ -443,12 +449,12 @@ function OutgoingTransferRow({
       </span>
       <div className="flex-1" />
       {transfer.reverted ? (
-        <span className="flex items-center gap-1 text-xs text-muted">
+        <span className="flex items-center gap-1 text-xs text-zinc-500">
           <Undo2 className="h-3.5 w-3.5" />
           Reverted
         </span>
       ) : transfer.claimed ? (
-        <span className="flex items-center gap-1 text-xs text-success">
+        <span className="flex items-center gap-1 text-xs text-emerald-400">
           <CheckCircle2 className="h-3.5 w-3.5" />
           Claimed
         </span>
@@ -456,7 +462,7 @@ function OutgoingTransferRow({
         <button
           onClick={() => onRevert(transfer.transferId)}
           disabled={disabled}
-          className="rounded-xl border border-white/10 px-3 py-1.5 text-xs font-medium text-muted transition-all hover:border-error/30 hover:text-error disabled:opacity-50"
+          className="rounded-xl border border-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-500 transition-all hover:border-red-900/30 hover:text-red-400 disabled:opacity-50"
         >
           Revert
         </button>

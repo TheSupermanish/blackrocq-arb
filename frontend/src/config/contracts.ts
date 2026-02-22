@@ -10,14 +10,17 @@ import ShadowVaultABI from "./abis/ShadowVault.json";
 import ShadowYieldVaultABI from "./abis/ShadowYieldVault.json";
 import ShadowXChainABI from "./abis/ShadowXChain.json";
 import ShadowXChainReceiverABI from "./abis/ShadowXChainReceiver.json";
+import SealedOrderBookABI from "./abis/SealedOrderBook.json";
 
-export { EncryptedERC20ABI, ShadowTransferABI, ShadowSwapABI, MockERC20ABI, ShadowVaultABI, ShadowYieldVaultABI, ShadowXChainABI, ShadowXChainReceiverABI };
+export { EncryptedERC20ABI, ShadowTransferABI, ShadowSwapABI, MockERC20ABI, ShadowVaultABI, ShadowYieldVaultABI, ShadowXChainABI, ShadowXChainReceiverABI, SealedOrderBookABI };
 
 export type TokenInfo = {
   address: Address;
   symbol: string;
   name: string;
   decimals: number;
+  icon?: string;   // path like "/tokens/eth.svg"
+  color?: string;  // tailwind color class like "accent-blue"
 };
 
 export type MockTokenInfo = TokenInfo & {
@@ -37,6 +40,7 @@ export const contracts: Record<
     shadowVault: Address;
     shadowYieldVault: Address;
     shadowXChain: Address;
+    sealedOrderBook: Address;
   }
 > = {
   421614: {
@@ -46,18 +50,24 @@ export const contracts: Record<
         symbol: "sETH",
         name: "Shadow ETH",
         decimals: 18,
+        icon: "/tokens/eth.svg",
+        color: "accent-blue",
       },
       {
         address: addr.sUSDC as Address,
         symbol: "sUSDC",
         name: "Shadow USDC",
         decimals: 18,
+        icon: "/tokens/usdc.svg",
+        color: "primary",
       },
       {
         address: addr.sBTC as Address,
         symbol: "sBTC",
         name: "Shadow BTC",
         decimals: 18,
+        icon: "/tokens/btc.svg",
+        color: "orange-500",
       },
     ],
     mockTokens: [
@@ -67,6 +77,8 @@ export const contracts: Record<
         name: "Mock USDC",
         decimals: 18,
         encryptedCounterpart: "sUSDC",
+        icon: "/tokens/usdc.svg",
+        color: "primary",
       },
       {
         address: addr.mWETH as Address,
@@ -74,6 +86,8 @@ export const contracts: Record<
         name: "Mock WETH",
         decimals: 18,
         encryptedCounterpart: "sETH",
+        icon: "/tokens/eth.svg",
+        color: "accent-blue",
       },
       {
         address: addr.mWBTC as Address,
@@ -81,6 +95,8 @@ export const contracts: Record<
         name: "Mock WBTC",
         decimals: 18,
         encryptedCounterpart: "sBTC",
+        icon: "/tokens/btc.svg",
+        color: "orange-500",
       },
     ],
     shadowTransfer: addr.ShadowTransfer as Address,
@@ -88,6 +104,7 @@ export const contracts: Record<
     shadowVault: addr.ShadowVault as Address,
     shadowYieldVault: addr.ShadowYieldVault as Address,
     shadowXChain: addr.ShadowXChain as Address,
+    sealedOrderBook: addr.SealedOrderBook as Address,
   },
 };
 

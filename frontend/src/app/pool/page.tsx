@@ -21,6 +21,7 @@ import { Plus, Minus, ExternalLink, AlertTriangle, Coins } from "lucide-react";
 import { formatEther } from "viem";
 import { toast } from "sonner";
 import { extractRevertReason } from "@/lib/errors";
+import { useActivityStore } from "@/stores/useActivityStore";
 
 function getPoolId(tokenA: Address, tokenB: Address): `0x${string}` {
   const [t0, t1] =
@@ -43,6 +44,7 @@ export default function PoolPage() {
   const { encrypt128 } = useCofhe();
   const { writeContractAsync } = useWriteContract();
   const publicClient = usePublicClient();
+  const { addActivity } = useActivityStore();
 
   const [tab, setTab] = useState<"add" | "remove">("add");
   const [tokenA, setTokenA] = useState<TokenInfo | null>(null);
@@ -77,7 +79,7 @@ export default function PoolPage() {
       setTxStep("submitting");
       const pid = getPoolId(tokenA.address, tokenB.address);
 
-      await publicClient.simulateContract({
+      const gasEstimate = await publicClient.estimateContractGas({
         address: shadowSwap,
         abi: ShadowSwapABI,
         functionName: "addLiquidity",
@@ -90,9 +92,11 @@ export default function PoolPage() {
         abi: ShadowSwapABI,
         functionName: "addLiquidity",
         args: [pid, encA, encB],
+        gas: gasEstimate * BigInt(150) / BigInt(100),
       });
 
       setLastTxHash(hash);
+      addActivity({ type: "liquidity_added", txHash: hash, tokenSymbol: `${tokenA.symbol}/${tokenB.symbol}` });
       setTxStep("done");
       toast.success(`Liquidity added! Tx: ${hash.slice(0, 10)}...`);
       setAmountA("");
@@ -115,7 +119,7 @@ export default function PoolPage() {
       setTxStep("submitting");
       const pid = getPoolId(tokenA.address, tokenB.address);
 
-      await publicClient.simulateContract({
+      const gasEstimate = await publicClient.estimateContractGas({
         address: shadowSwap,
         abi: ShadowSwapABI,
         functionName: "removeLiquidity",
@@ -128,9 +132,11 @@ export default function PoolPage() {
         abi: ShadowSwapABI,
         functionName: "removeLiquidity",
         args: [pid, encShares],
+        gas: gasEstimate * BigInt(150) / BigInt(100),
       });
 
       setLastTxHash(hash);
+      addActivity({ type: "liquidity_removed", txHash: hash, tokenSymbol: `${tokenA.symbol}/${tokenB.symbol}` });
       setTxStep("done");
       toast.success(`Liquidity removed! Tx: ${hash.slice(0, 10)}...`);
       setShares("");
@@ -159,7 +165,7 @@ export default function PoolPage() {
       <div className="w-full max-w-[480px] space-y-4">
       <Card className="p-8">
         <h2 className="mb-2 text-xl font-bold">Liquidity Pool</h2>
-        <p className="mb-6 text-sm text-muted">
+        <p className="mb-6 text-sm text-zinc-500">
           Provide liquidity to encrypted AMM pools on-chain.
         </p>
 
@@ -187,23 +193,23 @@ export default function PoolPage() {
 
           {/* LP Share Balance */}
           {poolChecked && poolInitialized && (
-            <div className="mb-4 rounded-2xl border border-accent-purple/10 bg-surface-card/60 p-4">
-              <div className="flex items-center gap-2 text-sm text-muted">
+            <div className="mb-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-4">
+              <div className="flex items-center gap-2 text-sm text-zinc-500">
                 <Coins className="h-4 w-4" />
                 <span>Your LP Shares</span>
               </div>
-              <p className="mt-1 text-lg font-semibold">
+              <div className="mt-1 text-lg font-semibold">
                 {sharesLoading || isUnsealing ? (
-                  <span className="flex items-center gap-2 text-sm text-muted">
-                    <div className="h-3 w-3 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                  <span className="flex items-center gap-2 text-sm text-zinc-500">
+                    <div className="h-3 w-3 animate-spin rounded-full border-2 border-zinc-400 border-t-transparent" />
                     Decrypting...
                   </span>
                 ) : lpBalance !== null ? (
                   formatEther(lpBalance)
                 ) : (
-                  <span className="text-muted">--</span>
+                  <span className="text-zinc-500">--</span>
                 )}
-              </p>
+              </div>
             </div>
           )}
 
@@ -258,10 +264,10 @@ export default function PoolPage() {
         <Card>
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-success">Transaction Confirmed</p>
-              <p className="font-mono text-xs text-muted">{lastTxHash.slice(0, 18)}...{lastTxHash.slice(-12)}</p>
+              <p className="text-sm font-medium text-emerald-400">Transaction Confirmed</p>
+              <p className="font-mono text-xs text-zinc-500">{lastTxHash.slice(0, 18)}...{lastTxHash.slice(-12)}</p>
             </div>
-            <a href={`https://sepolia.arbiscan.io/tx/${lastTxHash}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-sm text-primary hover:underline">
+            <a href={`https://sepolia.arbiscan.io/tx/${lastTxHash}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-sm text-zinc-400 hover:underline">
               View <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </div>
