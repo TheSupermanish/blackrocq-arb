@@ -12,6 +12,7 @@ FROM base AS builder
 WORKDIR /app/frontend
 COPY --from=deps /app/frontend/node_modules ./node_modules
 COPY frontend/ .
+COPY shared/ /app/shared/
 
 ARG NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID=demo
 ARG NEXT_PUBLIC_CHAIN_ID=421614
