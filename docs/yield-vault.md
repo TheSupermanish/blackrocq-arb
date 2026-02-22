@@ -127,7 +127,7 @@ On testnet, yield is minted as new tokens (simulated). In production, yield woul
 
 | Contract | Address | Chain |
 |----------|---------|-------|
-| ShadowYieldVault | TBD | Arbitrum Sepolia |
+| ShadowYieldVault | [`0x4F8C5dF8342f06E45174C91C66300FEb7Aa392aF`](https://sepolia.arbiscan.io/address/0x4F8C5dF8342f06E45174C91C66300FEb7Aa392aF) | Arbitrum Sepolia |
 
 ## Vault Configuration
 

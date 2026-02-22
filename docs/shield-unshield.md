@@ -552,25 +552,25 @@ The dashboard faucet calls `MockERC20.mint(user, amount)` — no owner restricti
 
 | Token | Address |
 |-------|---------|
-| sETH | [`0xcC7f4B96B853cbC759781C402437611da62cDcb2`](https://sepolia.arbiscan.io/address/0xcC7f4B96B853cbC759781C402437611da62cDcb2) |
-| sUSDC | [`0xaa994EC965EdfC65B7A4c1d9f96689CA171A63F0`](https://sepolia.arbiscan.io/address/0xaa994EC965EdfC65B7A4c1d9f96689CA171A63F0) |
-| sBTC | [`0x6bbfD43dF4bE7967b4B25eB5Ff02746173317dC2`](https://sepolia.arbiscan.io/address/0x6bbfD43dF4bE7967b4B25eB5Ff02746173317dC2) |
+| sETH | [`0xfa5899EDccB7F581D2f4233639bb7A57B62ea1A9`](https://sepolia.arbiscan.io/address/0xfa5899EDccB7F581D2f4233639bb7A57B62ea1A9) |
+| sUSDC | [`0xfad812440813460fbBFAfd9d6359f55E8ab79F88`](https://sepolia.arbiscan.io/address/0xfad812440813460fbBFAfd9d6359f55E8ab79F88) |
+| sBTC | [`0xAD41c65e91d935A8752b5ff2EB15DD73bB2C9565`](https://sepolia.arbiscan.io/address/0xAD41c65e91d935A8752b5ff2EB15DD73bB2C9565) |
 
 ### Mock Tokens (Public Layer)
 
 | Token | Address |
 |-------|---------|
-| mUSDC | [`0x96Fee8242779767cFE788CF175749CFF634d92FD`](https://sepolia.arbiscan.io/address/0x96Fee8242779767cFE788CF175749CFF634d92FD) |
-| mWETH | [`0xAbaCAf9730CB32a8F22DC22075e1548b2110D7Ce`](https://sepolia.arbiscan.io/address/0xAbaCAf9730CB32a8F22DC22075e1548b2110D7Ce) |
-| mWBTC | [`0x7e3D0e49e4df8914C518907768d31168F1bD2253`](https://sepolia.arbiscan.io/address/0x7e3D0e49e4df8914C518907768d31168F1bD2253) |
+| mUSDC | [`0x2FBF9484f8884147Ae4Af7c78670Ea668C76F20b`](https://sepolia.arbiscan.io/address/0x2FBF9484f8884147Ae4Af7c78670Ea668C76F20b) |
+| mWETH | [`0x23A8f9592DD1B9B792Fa44202Db68d3B1Ceb6050`](https://sepolia.arbiscan.io/address/0x23A8f9592DD1B9B792Fa44202Db68d3B1Ceb6050) |
+| mWBTC | [`0x1c482a4339de85b47b168eEE5705556c0c501b4a`](https://sepolia.arbiscan.io/address/0x1c482a4339de85b47b168eEE5705556c0c501b4a) |
 
 ### Protocol Contracts
 
 | Contract | Address |
 |----------|---------|
-| ShadowVault | [`0x3363250d29C34CF709aE0F07a7611834D98f573A`](https://sepolia.arbiscan.io/address/0x3363250d29C34CF709aE0F07a7611834D98f573A) |
-| ShadowSwap | [`0x20a66129DD12f27102956fa2d4cf9643F0C0ab12`](https://sepolia.arbiscan.io/address/0x20a66129DD12f27102956fa2d4cf9643F0C0ab12) |
-| ShadowTransfer | [`0x1e506382c5496848972E5a411abCcBcbC5813155`](https://sepolia.arbiscan.io/address/0x1e506382c5496848972E5a411abCcBcbC5813155) |
+| ShadowVault | [`0x9717e2E2a090066aC4bD5a3cD4588948F4D7c142`](https://sepolia.arbiscan.io/address/0x9717e2E2a090066aC4bD5a3cD4588948F4D7c142) |
+| ShadowSwap | [`0xE1B43e403B72CcEb9BC76b570C9Eaa6B43760A24`](https://sepolia.arbiscan.io/address/0xE1B43e403B72CcEb9BC76b570C9Eaa6B43760A24) |
+| ShadowTransfer | [`0x4Cf651a64c30280c2C7DD4Bdead231D2D94903F8`](https://sepolia.arbiscan.io/address/0x4Cf651a64c30280c2C7DD4Bdead231D2D94903F8) |
 
 ---
 

@@ -11,13 +11,13 @@ export const config = {
   pollIntervalMs: 10_000,
 } as const;
 
-// Contract addresses on Arbitrum Sepolia — kept in sync with shared/addresses.ts
+// Contract addresses on Arbitrum Sepolia — must match shared/addresses.ts (421614)
 export const contracts = {
-  shadowTransfer: "0x72796D97F4a6F58c47234848C041d2C5ffdDAF86" as const,
-  shadowSwap: "0x8d054C20146D8B41a30DC90bc6E141F15e8F3865" as const,
-  shadowVault: "0x3F7b8b3EF7350AA5342cE1515257d93978b0740C" as const,
-  shadowYieldVault: "0x57b42f0699be137d0bC30b6c0dB903408074C769" as const,
-  shadowXChain: "0x179FA707BE8bba20ffE59a604a05c64A281f4308" as const,
+  shadowTransfer: "0x4Cf651a64c30280c2C7DD4Bdead231D2D94903F8" as const,
+  shadowSwap: "0x8a5437E2cF0D2b0b3D0B339ECaf6B09E7023a42e" as const,
+  shadowVault: "0x9717e2E2a090066aC4bD5a3cD4588948F4D7c142" as const,
+  shadowYieldVault: "0x4F8C5dF8342f06E45174C91C66300FEb7Aa392aF" as const,
+  shadowXChain: "0x872b4BbE1f499F1d164B5eAeDC092fa9DA41d36C" as const,
 };
 
 // Only the events we care about
