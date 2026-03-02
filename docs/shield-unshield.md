@@ -552,9 +552,9 @@ The dashboard faucet calls `MockERC20.mint(user, amount)` — no owner restricti
 
 | Token | Address |
 |-------|---------|
-| sETH | [`0xfa5899EDccB7F581D2f4233639bb7A57B62ea1A9`](https://sepolia.arbiscan.io/address/0xfa5899EDccB7F581D2f4233639bb7A57B62ea1A9) |
-| sUSDC | [`0xfad812440813460fbBFAfd9d6359f55E8ab79F88`](https://sepolia.arbiscan.io/address/0xfad812440813460fbBFAfd9d6359f55E8ab79F88) |
-| sBTC | [`0xAD41c65e91d935A8752b5ff2EB15DD73bB2C9565`](https://sepolia.arbiscan.io/address/0xAD41c65e91d935A8752b5ff2EB15DD73bB2C9565) |
+| sETH | [`0xCA0E8E0c0b3e9C48A9856c26322FAB324101E1C4`](https://sepolia.arbiscan.io/address/0xCA0E8E0c0b3e9C48A9856c26322FAB324101E1C4) |
+| sUSDC | [`0xBf45AdC6Cec82FeeE5171B0E04dD7571e2004deC`](https://sepolia.arbiscan.io/address/0xBf45AdC6Cec82FeeE5171B0E04dD7571e2004deC) |
+| sBTC | [`0x81857B24524C87478876354ea0f26C91E35c51a3`](https://sepolia.arbiscan.io/address/0x81857B24524C87478876354ea0f26C91E35c51a3) |
 
 ### Mock Tokens (Public Layer)
 
@@ -569,7 +569,7 @@ The dashboard faucet calls `MockERC20.mint(user, amount)` — no owner restricti
 | Contract | Address |
 |----------|---------|
 | ShadowVault | [`0x9717e2E2a090066aC4bD5a3cD4588948F4D7c142`](https://sepolia.arbiscan.io/address/0x9717e2E2a090066aC4bD5a3cD4588948F4D7c142) |
-| ShadowSwap | [`0xE1B43e403B72CcEb9BC76b570C9Eaa6B43760A24`](https://sepolia.arbiscan.io/address/0xE1B43e403B72CcEb9BC76b570C9Eaa6B43760A24) |
+| ShadowSwap | [`0x8a5437E2cF0D2b0b3D0B339ECaf6B09E7023a42e`](https://sepolia.arbiscan.io/address/0x8a5437E2cF0D2b0b3D0B339ECaf6B09E7023a42e) |
 | ShadowTransfer | [`0x4Cf651a64c30280c2C7DD4Bdead231D2D94903F8`](https://sepolia.arbiscan.io/address/0x4Cf651a64c30280c2C7DD4Bdead231D2D94903F8) |
 
 ---
